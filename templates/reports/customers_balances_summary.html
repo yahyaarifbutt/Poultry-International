@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/reports.css') }}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    .receipt-section {
+      padding: 20px;
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+    .form-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 15px;
+      align-items: flex-end;
+    }
+    .form-group {
+      flex: 1;
+      min-width: 150px;
+    }
+    .form-control {
+      width: 100%;
+      padding: 8px;
+      border: 1px solid #c78b2e;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    .table-container {
+      overflow-x: auto;
+    }
+  </style>
+{% endblock %}
+
+{% block content %}
+<div class="receipt-section">
+  <h3>Customers Balances Summary</h3>
+  <form action="{{ url_for('customers_balances_summary') }}" method="POST">
+    <div class="form-row">
+      <!-- Optional Customers dropdown (if you want a filter) -->
+      <div class="form-group">
+        <label for="customers">Customers:</label>
+        <select id="customers" name="customers" class="form-control">
+          <option value="" disabled selected>Select Customer</option>
+          <option value="all">All Customers</option>
+          {% for c in customers %}
+            <option value="{{ c[0] }}">{{ c[1] }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <!-- Date Range Dropdown -->
+      <div class="form-group">
+        <label for="dateRange">Date Range:</label>
+        <select id="dateRange" name="dateRange" class="form-control" onchange="toggleDateInputs()">
+          <option value="" disabled selected>Select Date Range</option>
+          <option value="custom">Select Date</option>
+          <option value="allDates">All Dates</option>
+          <option value="today">Today</option>
+          <option value="thisWeek">This Week</option>
+          <option value="weekToDate">This Week-to-Date</option>
+          <option value="thisMonth">This Month</option>
+          <option value="monthToDate">Month-to-Date</option>
+          <option value="thisYear">This Year</option>
+          <option value="yearToDate">Year-to-Date</option>
+        </select>
+      </div>
+      <!-- Date From Input -->
+      <div class="form-group">
+        <label for="dateFrom">Date From:</label>
+        <input type="date" id="dateFrom" name="dateFrom" class="form-control" value="{{ selected_filters.dateFrom }}">
+      </div>
+      <!-- Date To Input -->
+      <div class="form-group">
+        <label for="dateTo">Date To:</label>
+        <input type="date" id="dateTo" name="dateTo" class="form-control" value="{{ selected_filters.dateTo }}">
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn">Run Report</button>
+    </div>
+  </form>
+</div>
+
+<div class="report-section" id="reportSection" style="display: none;">
+  <div class="report-header">
+    <h3 id="reportHeading">Customers Balances Summary</h3>
+    <div class="report-actions">
+      <button id="printReport" class="icon-button" title="Print Report" onclick="window.print();">
+        <i class="fa-solid fa-print"></i>
+      </button>
+      <button id="downloadExcel" class="icon-button" title="Download Excel" onclick="exportToExcel();">
+        <i class="fa-solid fa-file-excel"></i>
+      </button>
+    </div>
+  </div>
+
+  <div class="report-filters">
+    <p><strong>Date From:</strong> <span id="selectedDateFrom">{{ selected_filters.dateFrom or '—' }}</span></p>
+    <p><strong>Date To:</strong> <span id="selectedDateTo">{{ selected_filters.dateTo or '—' }}</span></p>
+    <p><strong>Customer:</strong> <span id="selectedCustomers">All</span></p>
+  </div>
+
+  <div class="table-container">
+    <table class="styled-table">
+      <thead>
+        <tr>
+          <th>A/C No.</th>
+          <th>Customer</th>
+          <th>City</th>
+          <th>Address</th>
+          <th>Phone</th>
+          <th>Total</th>
+          <th>Balance</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if report_data %}
+          {% for row in report_data %}
+            <tr>
+              <td>{{ row['A/C No.'] or 'N/A' }}</td>
+              <td>{{ row.Customer }}</td>
+              <td>{{ row.City or 'N/A' }}</td>
+              <td>{{ row.Address or 'N/A' }}</td>
+              <td>{{ row.Phone or 'N/A' }}</td>
+              <td>{{ "{:,.2f}".format(row.Total) }}</td>
+              <td>{{ "{:,.2f}".format(row.Balance) }}</td>
+            </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="7" class="no-data">No data available for the selected filters</td>
+          </tr>
+        {% endif %}
+      </tbody>
+      {% if show_report %}
+      <tfoot>
+        <tr>
+          <td colspan="5"><strong>Total</strong></td>
+          <td>{{ "{:,.2f}".format(totals.Total) }}</td>
+          <td>{{ "{:,.2f}".format(totals.Balance) }}</td>
+        </tr>
+      </tfoot>
+      {% endif %}
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="{{ url_for('static', filename='js/reports.js') }}"></script>
+  <script>
+    function toggleDateInputs() {
+      const dr = document.getElementById('dateRange').value;
+      document.getElementById('dateFrom').disabled = (dr !== 'custom');
+      document.getElementById('dateTo').disabled   = (dr !== 'custom');
+    }
+
+    function exportToExcel() {
+      const table = document.querySelector('.styled-table');
+      const csv = Array.from(table.rows).map(r =>
+        Array.from(r.cells).map(c => `"${c.innerText.replace(/"/g, '""')}"`).join(',')
+      ).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'Customers_Balances_Summary.csv';
+      a.click();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      toggleDateInputs();
+      {% if show_report %}
+         document.getElementById('reportSection').style.display = 'block';
+      {% endif %}
+    });
+  </script>
+{% endblock %}

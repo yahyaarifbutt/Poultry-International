@@ -1,0 +1,903 @@
+/* Reset styles */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* Body styling */
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    background-color: #fef3e7; /* Pampas */
+    color: #333;
+    line-height: 1.6;
+    min-height: 100vh;
+    overflow-x: hidden;
+}
+
+/* Sidebar styling */
+.sidebar {
+    width: 250px;
+    height: 100vh;
+    background-color: #F0EDEA; /* Pampas */
+    position: fixed;
+    left: 0;
+    top: 0;
+    padding: 20px;
+    overflow-y: auto;
+    transition: all 0.3s ease;
+    box-shadow: 2px 0 5px rgba(0, 0, 0, 0.1);
+    z-index: 1000;
+}
+
+.sidebar.collapsed {
+    width: 60px;
+    overflow: hidden;
+}
+
+.sidebar .logo {
+    font-size: 20px;
+    color: #0B0B0B; /* Cod Gray */
+    font-weight: bold;
+    text-align: center;
+    margin-bottom: 30px;
+    display: block;
+    text-transform: uppercase;
+    line-height: 1.5;
+    letter-spacing: 1px;
+}
+
+.sidebar .logo span {
+    display: block;
+}
+
+.short-text {
+    display: none;
+}
+
+.sidebar.collapsed .short-text {
+    display: block;
+}
+
+.sidebar.collapsed .full-text {
+    display: none;
+}
+
+/* Sidebar Menu */
+.sidebar ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.sidebar-menu li {
+    margin-bottom: 15px;
+    position: relative;
+}
+
+.sidebar-menu a {
+    color: #0B0B0B; /* Cod Gray */
+    text-decoration: none;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    border-radius: 5px;
+    
+    transition: background-color 0.3s ease;
+}
+
+.sidebar-menu a:hover {
+    background-color: #f8a339; /* Sea Buckthorn hover effect */
+    color: #ffffff;
+}
+
+.sidebar-menu i {
+    font-size: 18px;
+}
+
+.menu-item .submenu {
+    display: none; /* Hidden by default */
+    background-color: #ffffff;
+    color: #333;
+    border-radius: 5px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    padding: 10px 0;
+    margin-top: 5px;
+}
+
+.menu-item .submenu a {
+    color: #0B0B0B; /* Cod Gray */
+    font-size: 14px;
+    padding: 8px 20px;
+    display: block;
+    transition: background-color 0.3s ease;
+}
+
+.menu-item .submenu a:hover {
+    background-color: #f8a339;
+    color: #ffffff;
+}
+
+.menu-item.active .submenu {
+    display: block;
+}
+
+/* Top Navbar */
+.top-navbar {
+    height: 60px;
+    background-color: #f8a339; /* Sea Buckthorn */
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    position: fixed;
+    left: 250px;
+    top: 0;
+    width: calc(100% - 250px);
+    z-index: 1200;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    color: #ffffff;
+    transition: left 0.3s ease, width 0.3s ease;
+}
+
+.sidebar.collapsed + .top-navbar {
+    left: 60px;
+    width: calc(100% - 60px);
+}
+
+.top-navbar .logout-btn {
+    background: linear-gradient(135deg, #b1211b, #8a1010); /* Smooth gradient */
+    color: white;
+    border: none;
+    padding: 8px 15px;
+    border-radius: 8px; /* Rounded edges */
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: bold;
+    letter-spacing: 0.5px;
+    transition: all 0.3s ease-in-out;
+    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.2);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.top-navbar .logout-btn:hover {
+    background: linear-gradient(135deg, #8a1010, #690d0d); 
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+    transform: translateY(-2px); 
+}
+
+.top-navbar .sidebar-toggle-btn {
+    background-color: #ffffff;
+    color: #f8a339; /* Sea Buckthorn */
+    border: none;
+    font-size: 18px;
+    padding: 5px 10px;
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    transition: background-color 0.3s ease;
+}
+
+.top-navbar .sidebar-toggle-btn:hover {
+    background-color: #f8a339; /* Sea Buckthorn */
+    color: #ffffff;
+}
+
+.top-navbar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px; /* Adds space between elements */
+    margin-left: auto; /* Pushes it to the right */
+}
+
+/* Username Display */
+.username-container {
+    display: flex;
+    align-items: center;
+    background-color: #ffffff;
+    color: #b1211b; /* Thunderbird */
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-weight: bold;
+    margin-right: 10px; /* Adds space between the username and logout button */
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.username-container i {
+    margin-right: 8px;
+    font-size: 16px;
+    color: #f8a339; /* Sea Buckthorn */
+}
+
+.username-text {
+    font-size: 14px;
+    color: #b1211b; /* Thunderbird */
+}
+
+
+/* Content styling */
+.content {
+    margin-left: 250px;
+    padding: 20px;
+    transition: margin-left 0.3s ease;
+    min-height: 100vh;
+    padding-top: 80px; /* Offset for top navbar */
+}
+
+.sidebar.collapsed + .content {
+    margin-left: 60px;
+}
+
+/* Dashboard Layout */
+.dashboard-container {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.dashboard-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.dashboard-card {
+    background-color: #ffffff;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    padding: 20px;
+    flex: 1 1 calc(33.333% - 20px);
+    min-width: 300px;
+}
+
+.dashboard-card h3 {
+    font-size: 18px;
+    margin-bottom: 15px;
+    color: #b1211b; /* Thunderbird */
+}
+
+.btn-link {
+    color: #f8a339; /* Sea Buckthorn */
+    text-decoration: none;
+    font-weight: bold;
+    font-size: 14px;
+}
+
+.btn-link:hover {
+    color: #b1211b; /* Thunderbird */
+    text-decoration: underline;
+}
+
+/* Table Styling */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+    background: #ffffff;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+table th {
+    background-color: #f8a339; /* Sea Buckthorn */
+    color: #ffffff;
+    text-align: left;
+    padding: 12px;
+    text-transform: uppercase;
+}
+
+table td {
+    padding: 12px;
+    text-align: left;
+    border-bottom: 1px solid #e0e0e0;
+    font-size: 14px;
+}
+
+
+
+table tbody tr:hover {
+    background:rgba(199,139,46,.1); /* Sea Buckthorn hover */
+    
+}
+
+/* Forms (Login & Register) */
+.main-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 80vh;
+    padding: 20px;
+    background-color: #fef3e7; /* Pampas */
+}
+
+.form-container {
+    background-color: #ffffff;
+    border-radius: 8px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    padding: 30px;
+    width: 100%;
+    max-width: 400px;
+    text-align: center;
+}
+
+.form-container h2 {
+    font-size: 24px;
+    color: #b1211b; /* Thunderbird */
+    margin-bottom: 20px;
+}
+
+.form-container .form-group {
+    margin-bottom: 20px;
+    text-align: left;
+}
+
+.form-container .form-group label {
+    font-size: 14px;
+    font-weight: bold;
+    color: #333;
+    display: block;
+    margin-bottom: 5px;
+}
+
+.form-container .form-group input {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #e0e0e0;
+    border-radius: 5px;
+    font-size: 14px;
+    color: #333;
+    background-color: #f8f8f8;
+    transition: border-color 0.3s ease;
+}
+
+.form-container .form-group input:focus {
+    border-color: #f8a339; /* Sea Buckthorn */
+    outline: none;
+    background-color: #ffffff;
+}
+
+.form-container button {
+    background-color: #f8a339; /* Sea Buckthorn */
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    border-radius: 5px;
+    transition: background-color 0.3s ease;
+    width: 100%;
+}
+
+.form-container button:hover {
+    background-color: #b1211b; /* Thunderbird */
+}
+
+.form-container p {
+    margin-top: 20px;
+    font-size: 14px;
+    color: #333;
+}
+
+.form-container p a {
+    color: #f8a339; /* Sea Buckthorn */
+    text-decoration: none;
+    font-weight: bold;
+    transition: color 0.3s ease;
+}
+
+.form-container p a:hover {
+    color: #b1211b; /* Thunderbird */
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .top-navbar {
+        left: 60px;
+        width: calc(100% - 60px);
+    }
+    .content {
+        margin-left: 60px;
+    }
+    .dashboard-row {
+        flex-direction: column;
+    }
+    .dashboard-card {
+        flex: 1 1 100%;
+    }
+    .form-container {
+        padding: 20px;
+    }
+}
+/* Improved Form Styling */
+.form-container {
+    background-color: #ffffff;
+    border-radius: 8px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    padding: 30px;
+    width: 100%;
+    max-width: 900px; /* Increased width for larger forms */
+    margin: 20px auto; /* Center the form */
+    overflow-x: auto; /* Prevent content overflow */
+}
+
+.form-container table {
+    width: 100%;
+    table-layout: fixed; /* Ensures columns are evenly distributed */
+    border-collapse: collapse;
+}
+
+.form-container table td {
+    padding: 10px;
+    vertical-align: middle; /* Align text vertically */
+    border-bottom: 1px solid #e0e0e0; /* Add subtle border for rows */
+}
+
+.form-container table input, 
+.form-container table select, 
+.form-container table textarea {
+    width: 100%;
+    padding: 8px;
+    border: 1px solid #e0e0e0;
+    border-radius: 5px;
+    background-color: #f8f8f8;
+    font-size: 14px;
+    transition: border-color 0.3s ease;
+}
+
+.form-container table input:focus,
+.form-container table select:focus,
+.form-container table textarea:focus {
+    border-color: #f8a339; /* Sea Buckthorn */
+    outline: none;
+    background-color: #ffffff;
+}
+
+/* Buttons */
+.form-container .form-actions {
+    text-align: center; /* Center align buttons */
+    margin-top: 20px;
+}
+
+.form-container button {
+    background-color: #f8a339; /* Sea Buckthorn */
+    color: #ffffff;
+    border: none;
+    padding: 10px 20px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    border-radius: 5px;
+    transition: background-color 0.3s ease;
+}
+
+.form-container button:hover {
+    background-color: #b1211b; /* Thunderbird */
+}
+
+/* Responsive Styling for Small Screens */
+@media (max-width: 768px) {
+    .form-container {
+        padding: 20px;
+        max-width: 100%;
+    }
+
+    .form-container table, 
+    .form-container table tr, 
+    .form-container table td {
+        display: block;
+        width: 100%;
+    }
+
+    .form-container table td {
+        margin-bottom: 10px;
+    }
+
+    .form-container button {
+        width: 100%; /* Full width button */
+    }
+}
+/* Form Row Styling */
+.form-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 15px;
+}
+
+.form-row .form-group {
+    flex: 1;
+    margin-right: 15px;
+}
+
+.form-row .form-group:last-child {
+    margin-right: 0;
+}
+
+.form-group label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 5px;
+    color: #333;
+}
+
+.form-group input, 
+.form-group select, 
+.form-group textarea {
+    width: 100%;
+    padding: 8px;
+    font-size: 14px;
+    border: 1px solid #e0e0e0;
+    border-radius: 5px;
+    background-color: #f8f8f8;
+    transition: border-color 0.3s ease;
+}
+
+.form-group input:focus, 
+.form-group select:focus, 
+.form-group textarea:focus {
+    border-color: #f8a339;
+    outline: none;
+    background-color: #ffffff;
+}
+
+/* Settings Button */
+.settings-btn {
+    background-color: #f8a339;
+    color: white;
+    border: none;
+    font-size: 16px;
+    cursor: pointer;
+    box-shadow: 0px 2px 4px rgba(0, 0, 0, 0.1);
+    transition: background 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px; 
+    height: 40px; 
+    padding: 0; 
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    position: relative;
+    z-index: 1000; 
+}
+
+.settings-btn:hover {
+    background-color: #b1211b;
+}
+
+.settings-btn i {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none; 
+}
+.settings-modal {
+    position: fixed;
+    top: 0;
+    right: -90vw;
+    width: 85vw;
+    height: 100vh;
+
+    background: rgba(255,255,255,0.96);
+    backdrop-filter: blur(8px);
+
+    box-shadow: -10px 0 40px rgba(0,0,0,0.25);
+    border-left: 1px solid rgba(0,0,0,0.06);
+
+    transition: right 0.45s cubic-bezier(.25,.8,.25,1),
+                opacity 0.35s ease;
+
+    opacity: 0;
+
+    z-index: 2000;
+    padding: 35px 40px;
+
+    overflow-y: auto;
+}
+
+
+.settings-modal.show {
+    right: 0;
+    opacity: 1;
+}
+
+.settings-overlay {
+    position: fixed;
+    inset: 0;
+
+    background: rgba(0,0,0,0.35);
+    backdrop-filter: blur(3px);
+
+    opacity: 0;
+    pointer-events: none;
+
+    transition: opacity .35s ease;
+
+    z-index: 1500;
+}
+
+.settings-modal.show + .settings-overlay {
+    opacity: 1;
+    pointer-events: all;
+}
+
+
+
+
+.close-btn {
+    position: absolute;
+    top: 18px;
+    right: 22px;
+
+    width: 38px;
+    height: 38px;
+
+    border-radius: 50%;
+    border: none;
+
+    background: #f3f3f3;
+
+    font-size: 20px;
+    cursor: pointer;
+
+    transition: all .25s ease;
+}
+
+.close-btn:hover{
+    background:#b1211b;
+    color:white;
+    transform: rotate(90deg);
+}
+
+/* Settings Container (Grid) */
+.settings-modal-content {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 10px;
+    align-items: start;
+
+    padding-top: 40px;   /* ADD THIS */
+}
+
+.settings-section {
+    background: #ffffff;
+    padding: 18px 16px;
+
+    border-radius: 10px;
+    border: 1px solid rgba(0,0,0,0.05);
+
+    box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+
+    transition: all .25s ease;
+}
+
+
+.settings-section:hover{
+    transform: translateY(-3px);
+    box-shadow: 0 10px 22px rgba(0,0,0,0.12);
+}
+
+.settings-section h3 {
+    font-size: 15px;
+    font-weight: 700;
+
+    color: #b1211b;
+
+    margin-bottom: 10px;
+    padding-bottom: 4px;
+
+    border-bottom: 2px solid #f8a339;
+}
+
+/* Settings Links */
+.settings-link {
+    display: block;
+
+    padding: 6px 8px;
+    border-radius: 6px;
+
+    font-size: 14px;
+    font-weight: 600;
+
+    color: #333;
+
+    text-decoration: none;
+
+    transition: all .2s ease;
+}
+
+.settings-link:hover {
+    color: white;
+    background: #f8a339;
+    transform: translateX(4px);
+}
+
+/* Responsive Design */
+@media (max-width: 1024px) {
+    .settings-modal {
+        width: 100%;
+        right: -100%;
+    }
+
+    .settings-modal-content {
+        grid-template-columns: repeat(auto-fill, minmax(100%, 1fr)); /* Stack in one column */
+    }
+}/***********************
+  GLOBAL SELECT2 THEME (FINAL)
+  - Clean main box (no inner pill)
+  - Whole box highlights when value selected
+  - Selected option INSIDE dropdown is highly visible (fix for grey selected row)
+************************/
+
+/* Make Select2 always fit containers */
+.select2-container {
+  width: 100% !important;
+  font-size: 14px;
+}
+
+/* Single select (closed box) */
+.select2-container--default .select2-selection--single {
+  background: #ffffff;                 /* keep white */
+  border: 1px solid #c78b2e;           /* theme border */
+  border-radius: 8px;
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  padding: 6px 34px 6px 10px;          /* room for arrow */
+  box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+}
+
+/* Rendered selected text */
+.select2-container--default .select2-selection--single .select2-selection__rendered {
+  color: #0B0B0B;
+  font-weight: 650;
+  line-height: 1.3;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;  /* no inner pill */
+  box-shadow: none !important;
+}
+
+/* Placeholder */
+.select2-container--default .select2-selection--single .select2-selection__placeholder {
+  color: #777;
+  font-weight: 500;
+}
+
+/* Arrow alignment */
+.select2-container--default .select2-selection--single .select2-selection__arrow {
+  height: 100%;
+  right: 10px;
+}
+
+
+
+
+
+/* Disabled */
+.select2-container--default.select2-container--disabled .select2-selection--single {
+  background: #f3f3f3;
+  border-color: #ddd;
+  color: #999;
+}
+
+/* Dropdown panel */
+.select2-dropdown {
+  border: 1px solid #c78b2e;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+  z-index: 2500;
+}
+
+/* Search box inside dropdown */
+.select2-container--default .select2-search--dropdown .select2-search__field {
+  border: 1px solid #c78b2e;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 14px;
+  outline: none;
+}
+.select2-container--default .select2-search--dropdown .select2-search__field:focus {
+  border-color: #f8a339;
+  box-shadow: 0 0 0 3px rgba(248,163,57,0.20);
+}
+
+/* Dropdown items */
+.select2-container--default .select2-results__option {
+  padding: 10px 12px;
+  font-size: 14px;
+  font-weight: 650;
+  color: #0B0B0B;
+}
+
+/* Hover item (better color) */
+.select2-container--default .select2-results__option--highlighted.select2-results__option--selectable {
+  background: rgba(248,163,57,0.30);   /* warm hover */
+  color: #0B0B0B;
+  outline: 2px solid rgba(199,139,46,0.95);
+  outline-offset: -2px;
+  font-weight: 750;
+}
+
+/* Selected item in dropdown — subtle & clean */
+.select2-container--default .select2-results__option--selected,
+.select2-container--default .select2-results__option[aria-selected="true"] {
+  background: rgba(248, 163, 57, 0.12) !important;  /* very soft warm tint */
+  color: #0B0B0B !important;                       /* normal text */
+  font-weight: 700 !important;                     /* slight emphasis */
+  box-shadow: inset 3px 0 0 rgba(199, 139, 46, 0.8);/* thin left indicator */
+}
+
+
+/* Selected item WHEN hovered — clean & smooth */
+.select2-container--default
+.select2-results__option--selected.select2-results__option--highlighted,
+.select2-container--default
+.select2-results__option[aria-selected="true"].select2-results__option--highlighted {
+  background: rgba(245, 155, 46, 0.28) !important; /* soft warm hover */
+  color: #0B0B0B !important;                      /* dark readable text */
+  font-weight: 700;
+  outline: none;
+  box-shadow: inset 0 0 0 1px rgba(116, 80, 27, 0.6);
+}
+
+
+/***********************
+  MULTI-SELECT STYLES
+************************/
+.select2-container--default .select2-selection--multiple {
+  background: #ffffff;
+  border: 1px solid #c78b2e;
+  border-radius: 8px;
+  min-height: 38px;
+  padding: 4px 8px;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+}
+
+/* Multi select tags */
+.select2-container--default .select2-selection--multiple .select2-selection__choice {
+  background: rgba(248,163,57,0.28);
+  border: 1px solid rgba(199,139,46,0.65);
+  color: #0B0B0B;
+  font-weight: 700;
+  border-radius: 14px;
+  padding: 2px 10px;
+  margin-top: 5px;
+  box-shadow: inset 0 0 0 1px rgba(199,139,46,0.35);
+}
+
+/* X remove icon */
+.select2-container--default .select2-selection--multiple .select2-selection__choice__remove {
+  color: #b1211b;
+  margin-right: 6px;
+  font-weight: 800;
+}
+.select2-container--default .select2-selection--multiple .select2-selection__choice__remove:hover {
+  color: #8a1010;
+}
+
+@keyframes settingsFadeIn{
+    from{
+        opacity:0;
+        transform:translateX(40px);
+    }
+    to{
+        opacity:1;
+        transform:translateX(0);
+    }
+}
+
+.settings-modal.show{
+    animation: settingsFadeIn .35s ease;
+}

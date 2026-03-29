@@ -1,0 +1,30 @@
+<!-- templates/customer_sales.html -->
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="dashboard-container">
+    <h3>Customer Sales</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>Sale#</th>
+                <th>Date</th>
+                <th>Customer</th>
+                <th>Status</th>
+                <th>Amount ($)</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for sale in customer_sales %}
+            <tr>
+                <td>{{ sale[0] }}</td>
+                <td>{{ sale[1] }}</td>
+                <td>{{ sale[2] }}</td>
+                <td><span class="status {{ sale[3]|lower }}">{{ sale[3] }}</span></td>
+                <td>{{ "%.2f"|format(sale[4]) }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

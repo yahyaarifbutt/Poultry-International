@@ -1,0 +1,2032 @@
+{% extends 'base.html' %}
+{% block title %}Add Hatchery{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css"/>
+<!-- Add jQuery before Select2 -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<!-- Select2 CSS -->
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<!-- jQuery (required for Select2) -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<!-- Select2 JS -->
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+
+<style>
+  /* Section Styling for Hatch Form */
+  .section {
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    margin-bottom: 20px;
+    padding: 15px;
+    background-color: #fdfdfd;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    position: relative;
+    transition: max-height 0.3s ease, padding 0.3s ease;
+    max-height: 1000px;
+    z-index: 1 !important;
+    overflow: visible;
+  }
+
+  .section-content {
+    max-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    padding-top: 0;
+    transition: max-height 0.5s ease, opacity 0.5s ease, padding 0.3s ease;
+  }
+
+  .section.open .section-content {
+    opacity: 1;
+    padding-top: 15px;
+    max-height: 1000px;
+  }
+
+  .section.open .section-heading i {
+    transform: rotate(180deg);
+  }
+
+  .section-heading {
+    font-size: 18px;
+    font-weight: 600;
+    color: #9a1f27;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px;
+    background-color: #f8f8f8;
+    border-radius: 10px;
+    transition: background-color 0.3s ease;
+  }
+
+  .section-heading i {
+    transition: transform 0.3s ease;
+  }
+
+  .flex-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    justify-content: space-between;
+    overflow: visible !important;
+    z-index: 1 !important;
+  }
+
+  .flex-container .section {
+    width: 48%;
+  }
+
+  #details {
+    margin-bottom: 7px;
+    margin-top: 7px;
+  }
+
+  /* Heading */
+  h3 {
+    margin-top: 30px;
+    margin-bottom: 20px;
+    font-size: 24px;
+    font-weight: bold;
+    color: #000000c4;
+  }
+
+  /* Form Control Styling for Hatch Form */
+  .form-control {
+    border: 1px solid #c78b2e;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 14px;
+    transition: all 0.3s ease;
+    box-sizing: border-box;
+    width: 100%;
+  }
+
+  .form-control:focus {
+    border-color: #9a1f27;
+    box-shadow: 0 0 8px rgba(154, 31, 39, 0.3);
+    outline: none;
+  }
+
+  .form-group {
+    margin-bottom: 15px;
+  }
+
+  .form-group label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: 500;
+  }
+
+  .form-row {
+    display: flex;
+    gap: 20px;
+  }
+
+  .form-row .form-group {
+    flex: 1;
+  }
+
+  .select2-container .select2-selection--single {
+    height: 38px;
+    border: 1px solid #c78b2e;
+    border-radius: 8px;
+    padding: 5px;
+  }
+
+  .select2-container--default .select2-selection--single .select2-selection__rendered {
+    line-height: 28px;
+    font-size: 14px;
+  }
+
+  .select2-container--default .select2-selection--single .select2-selection__arrow {
+    height: 38px;
+  }
+
+  .form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 15px;
+    margin-top: 10px;
+    margin-bottom: 20px;
+    position: relative;
+    z-index: 10000 !important;
+  }
+
+  /* Table Styling for Hatchery Details */
+  .form-table th {
+    background-color: #c78b2e;
+    font-weight: bold;
+    color: #fff;
+    white-space: nowrap;
+  }
+
+  .form-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 20px;
+    font-size: 14px;
+    table-layout: auto;
+    min-width: unset;
+  }
+
+  .form-table th,
+  .form-table td {
+    padding: 8px 6px;
+    border: 1px solid #ddd;
+    text-align: center;
+    vertical-align: middle;
+    white-space: nowrap;
+    min-width: 80px;
+  }
+
+  .form-table th:nth-child(2),
+  .form-table td:nth-child(2),
+  .form-table th:nth-child(3),
+  .form-table td:nth-child(3),
+  .form-table th:nth-child(4),
+  .form-table td:nth-child(4) {
+    min-width: 130px;
+  }
+
+  .form-table td input[type="text"],
+  .form-table td input[type="date"],
+  .form-table td input[type="number"] {
+    width: 90px;
+    padding: 6px;
+    font-size: 14px;
+    border: 1px solid #c78b2e;
+    border-radius: 6px;
+    text-align: center;
+    box-sizing: border-box;
+  }
+
+  .form-table td:nth-child(8) input {
+    width: 120px;
+  }
+
+  .form-table td:nth-child(3) input[type="date"] {
+    width: 130px;
+  }
+
+  .form-table td input.egg-input {
+    background-color: #fff8e1;
+    border: 2px solid #c78b2e;
+    font-weight: bold;
+    color: #5d4037;
+  }
+
+  .form-table td input.calculated {
+    background-color: #e8f5e9;
+    border: 2px solid #2e7d32;
+    font-weight: bold;
+    color: #1b5e20;
+  }
+
+  .egg-input.form-control:focus {
+    border-color: #9a1f27;
+    box-shadow: 0 0 8px rgba(154, 31, 39, 0.3);
+    outline: none;
+    color: #5d4037;
+    background-color: #fffde7;
+  }
+
+  .calculated.form-control:focus {
+    border-color: #2e7d32;
+    box-shadow: 0 0 8px rgba(46, 125, 50, 0.3);
+    outline: none;
+    color: #1b5e20;
+    background-color: #f1f8f5;
+  }
+
+  .form-table td input[readonly] {
+    background-color: #f5f5f5;
+  }
+
+  .form-table td input[name="total[]"],
+  .form-table td input[name="hchPercent[]"],
+  .form-table td input[name="percent[]"],
+  .form-table td input[name="available[]"] {
+    background-color: #e8f5e9;
+    font-weight: bold;
+    border-color: #2e7d32;
+  }
+
+  @media (max-width: 768px) {
+    .form-table th,
+    .form-table td {
+      min-width: 100px;
+      font-size: 12px;
+      padding: 10px 8px;
+    }
+
+    .form-row {
+      flex-direction: column;
+    }
+  }
+
+  .table-wrapper {
+    overflow-x: auto;
+    width: 100%;
+    padding-bottom: 10px;
+  }
+
+  /* Button Styling */
+  .btn {
+    background-color: #c78b2e;
+    color: white;
+    padding: 12px 28px;
+    border: none;
+    border-radius: 25px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.3s ease, transform 0.2s ease;
+    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
+    min-width: 160px;
+    text-align: center;
+  }
+
+  .btn:hover {
+    background-color: #e0a848;
+    transform: translateY(-2px);
+  }
+
+  .btn-delete {
+    background-color: transparent;
+    border: none;
+    cursor: pointer;
+    font-size: 16px;
+    color: #9a1f27;
+    transition: transform 0.3s, color 0.2s;
+  }
+
+  .btn-delete:hover {
+    color: #c00;
+    transform: scale(1.3);
+  }
+
+  .btn-delete i {
+    font-size: 18px;
+    vertical-align: middle;
+  }
+
+  /* Dropdown Button Styling for Hatch Form */
+  :root {
+    --btn-width: 180px;
+    --btn-height: 45px;
+    --btn-radius: 25px;
+  }
+
+  .dropdown {
+    display: inline-flex;
+    position: relative;
+    z-index: 10001 !important;
+  }
+
+  .main-button {
+    width: var(--btn-width);
+    height: var(--btn-height);
+    border-radius: var(--btn-radius) 0 0 var(--btn-radius);
+    background-color: #c78b2e;
+    color: white;
+    border: none;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.3s ease, transform 0.2s ease;
+    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 20px;
+  }
+
+  .dropdown-toggle {
+    background-color: #c78b2e;
+    color: white;
+    border: none;
+    border-radius: 0 var(--btn-radius) var(--btn-radius) 0;
+    padding: 12px 18px;
+    cursor: pointer;
+    transition: background-color 0.3s ease, transform 0.2s ease;
+    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
+  }
+
+  .main-button:hover,
+  .dropdown-toggle:hover {
+    background-color: #e0a848;
+    transform: translateY(-2px);
+  }
+
+  .dropdown-menu {
+    display: none;
+    position: absolute;
+    top: 100%;
+    right: 0;
+    background: white;
+    border-radius: var(--btn-radius);
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2);
+    min-width: var(--btn-width);
+    z-index: 10002 !important;
+    padding: 5px 0;
+    overflow: visible !important;
+  }
+
+  .dropdown-item {
+    width: var(--btn-width);
+    height: var(--btn-height);
+    border-radius: var(--btn-radius);
+    background: transparent;
+    border: none;
+    font-size: 14px;
+    font-weight: 500;
+    color: #333;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 5px auto;
+    text-align: center;
+  }
+
+  .dropdown-item:hover {
+    background-color: #e0a848;
+    color: #fff;
+  }
+
+  /* Flash Messages */
+  .flash-messages {
+    margin-bottom: 20px;
+  }
+
+  .alert {
+    padding: 10px;
+    margin-bottom: 10px;
+    border-radius: 5px;
+  }
+
+  .alert-success {
+    background-color: #d4edda;
+    color: #155724;
+    border: 1px solid #c3e6cb;
+  }
+
+  .alert-info {
+    background-color: #d1ecf1;
+    color: #0c5460;
+    border: 1px solid #bee5eb;
+  }
+
+  .alert-error {
+    background-color: #f8d7da;
+    color: #721c24;
+    border: 1px solid #f5c6cb;
+  }
+
+  /* Style for product select dropdown inside the table */
+  .form-table select[name="productId[]"] {
+    width: 100%;
+    padding: 8px 10px;
+    font-size: 14px;
+    border: 1px solid #c78b2e;
+    border-radius: 8px;
+    background-color: #fff;
+    color: #333;
+    box-sizing: border-box;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='12'%20height='12'%20viewBox='0%200%2012%2012'%3E%3Cpath%20d='M2%204l4%204%204-4z'%20fill='%239a1f27'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 12px 12px;
+  }
+
+  /* Focus state to match input fields */
+  .form-table select[name="productId[]"]:focus {
+    border-color: #9a1f27;
+    box-shadow: 0 0 8px rgba(154, 31, 39, 0.3);
+    outline: none;
+  }
+
+  /* Modal Overlay */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(2px);
+    z-index: 10000;
+  }
+
+  /* The Drawer Itself */
+  .modal-drawer {
+    display: none;
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 800px;
+    max-width: 95%;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 40px 30px;
+    background: #fff;
+    border: 1px solid #c78b2e;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    animation: zoomIn 0.3s ease-out;
+    z-index: 10001;
+  }
+
+  /* Zoom-in animation */
+  @keyframes zoomIn {
+    0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+    100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  }
+
+  /* Modal Header */
+  .modal-header {
+    font-size: 24px;
+    font-weight: bold;
+    color: #9a1f27;
+    background: #fff;
+    margin-bottom: 25px;
+    text-align: center;
+  }
+
+  /* Modal Body Grid */
+  .modal-body {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 25px;
+    justify-content: space-between;
+  }
+
+  /* Each input-group in modal */
+  .modal-body .input-group {
+    flex: 1;
+    min-width: 45%;
+    display: flex;
+    flex-direction: column;
+  }
+  .modal-body .input-group label {
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 8px;
+  }
+  .modal-body .input-group input,
+  .modal-body .input-group select {
+    width: 100%;
+    padding: 12px;
+    font-size: 16px;
+    border: 1px solid #c78b2e;
+    border-radius: 8px;
+    transition: all 0.3s ease-in-out;
+  }
+  .modal-body .input-group input:focus,
+  .modal-body .input-group select:focus {
+    border-color: #9a1f27;
+    box-shadow: 0 0 10px rgba(154, 31, 39, 0.3);
+    outline: none;
+  }
+
+  /* Modal Footer Buttons */
+  .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 30px;
+    gap: 15px;
+  }
+  .modal-footer .btn {
+    background-color: #c78b2e;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 24px;
+    font-size: 16px;
+    cursor: pointer;
+    transition: background-color 0.3s ease, transform 0.2s ease;
+  }
+  .modal-footer .btn:hover {
+    background-color: #9a1f27;
+    transform: scale(1.05);
+  }
+
+  /* Close Button */
+  .close-btn {
+    position: absolute;
+    top: 15px;
+    right: 20px;
+    background: transparent;
+    border: none;
+    font-size: 30px;
+    color: #9a1f27;
+    cursor: pointer;
+    transition: color 0.3s ease;
+  }
+  .close-btn:hover {
+    color: #c78b2e;
+  }
+
+  /* Scrollbar styling for long modals */
+  #addPartnerModal::-webkit-scrollbar {
+    width: 8px;
+  }
+  #addPartnerModal::-webkit-scrollbar-thumb {
+    background-color: rgba(0,0,0,0.2);
+    border-radius: 8px;
+  }
+
+  .add-new-option {
+    color: red;
+  }
+
+  
+  .payment-and-summary {
+      display: flex;
+      gap: 20px;
+  }
+
+  .payment-section-wrapper {
+      flex: 1;
+      max-width: 60%;
+  }
+
+  .summary-section-wrapper {
+      flex: 1;
+  }
+
+
+  /* Styling for calculated fields: Subtotal, Discount, and Total Invoice */
+.summary-item input#subtotal,
+.summary-item input#total,
+.summary-item input#discount {
+    background-color: #e8f5e9;  
+    color: #333;  
+    font-weight: bold;  
+    border: 1px solid #2e7d32;  
+}
+.summary-item input#subtotal:focus,
+.summary-item input#total:focus,
+.summary-item input#discount:focus {
+    background-color: #c8e6c9;  /* Light green on focus */
+    border-color: #1b5e20;  /* Rich green border */
+    box-shadow: 0 0 10px rgba(27, 94, 32, 0.3); /* Subtle green glow */
+    outline: none;  /* Remove default outline */
+}
+  
+   /* Right-side summary box styling */
+   .right-summary {
+        float: right;
+        margin-top: 20px;
+        border: 1px solid #ddd;
+        border-radius: 10px;
+        padding: 15px;
+        background-color: #fefefe;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    .summary-item {
+        margin-bottom: 10px; /* Spacing between items */
+    }
+
+    .summary-item label {
+        font-weight: bold;
+        margin-bottom: 5px;
+        display: block;
+    }
+
+    .summary-item input {
+        border: 1px solid #c78b2e;
+        border-radius: 8px;
+        padding: 6px;
+        width: 180px; /* Adjust the width */
+        font-size: 14px;
+    }
+
+/* Readonly fields styling */
+.summary-item input[readonly] {
+    background-color: #f5f5f5;
+    color: #555;
+    font-weight: bold;
+}
+
+/* Sales Tax field styling */
+.summary-item input#tax {
+    border: 1px solid #c78b2e;
+    border-radius: 8px;
+    padding: 6px;
+    width: 180px;
+    font-size: 14px;
+}
+
+.summary-input {
+    background-color: #e8f5e9;
+    color: #333;
+    font-weight: bold;
+    border: 1px solid #2e7d32;
+    transition: all 0.2s ease-in-out;
+}
+
+.summary-input:focus {
+    background-color: #c8e6c9;
+    border-color: #1b5e20;
+    box-shadow: 0 0 10px rgba(27, 94, 32, 0.3);
+    outline: none;
+}
+
+/* Styling for calculated fields: Subtotal, Discount, and Total Invoice */
+.summary-item input#availableForSale,
+.summary-item input#twoPercentValue,
+.summary-item input#totalValue,
+.summary-item input#hchPercentage{
+    background-color: #e8f5e9;  
+    color: #333;  
+    font-weight: bold;  
+    border: 1px solid #2e7d32;  
+}
+.summary-item input#availableForSale:focus,
+.summary-item input#twoPercentValue:focus,
+.summary-item input#totalValue:focus,
+.summary-item input#hchPercentage:focus {
+    background-color: #c8e6c9;  /* Light green on focus */
+    border-color: #1b5e20;  /* Rich green border */
+    box-shadow: 0 0 10px rgba(27, 94, 32, 0.3); /* Subtle green glow */
+    outline: none;  /* Remove default outline */
+}
+/* Remove number input spinners in Chrome, Safari, Edge */
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Remove number input spinners in Firefox */
+input[type=number] {
+  -moz-appearance: textfield;
+}
+
+</style>
+
+<style>
+  .add-new-option {
+    color: #ff5733;
+  }
+
+  .select2-results__option--highlighted[aria-selected] {
+    background-color: #f6f6f6 !important;
+    color: #333 !important;
+  }
+
+  .select2-results__option.add-new-option.select2-results__option--highlighted {
+    background-color: #ffe5e0 !important;
+    color: #ff5733 !important;
+    font-weight: 600;
+  }
+
+
+/* Sale Status (Hold / Post) */
+.sale-status-container {
+    display: flex;
+    gap: 25px;
+    margin: 15px 0 25px 0;
+    padding: 12px 20px;
+    background: #ffffff;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    width: fit-content;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+}
+
+.sale-status-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #4a4a4a;
+    cursor: pointer;
+    position: relative;
+}
+
+/* Hide default radio */
+.sale-status-option input {
+    display: none;
+}
+
+/* Custom radio look */
+.custom-radio {
+    width: 18px;
+    height: 18px;
+    border: 2px solid #c78b2e;
+    border-radius: 50%;
+    display: inline-block;
+    position: relative;
+}
+
+/* Selected state */
+.sale-status-option input:checked + .custom-radio::after {
+    content: '';
+    width: 10px;
+    height: 10px;
+    background: #c78b2e;
+    border-radius: 50%;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+}
+  
+</style>
+
+<style>
+  .att-wrap{ display:flex; flex-wrap:wrap; gap:10px; width:100%; }
+
+  .att-card{
+    width:160px; border:1px solid #ddd; border-radius:10px; padding:8px;
+    background:#fff; box-shadow:0 2px 5px rgba(0,0,0,.08);
+    display:flex; flex-direction:column; gap:8px;
+  }
+  .att-name{
+    font-size:12px; font-weight:600; color:#333;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .att-preview{
+    width:100%; height:90px; border-radius:8px; overflow:hidden;
+    background:#f5f5f5; display:flex; align-items:center; justify-content:center;
+    cursor: zoom-in;
+  }
+  .att-preview img{ width:100%; height:100%; object-fit:cover; }
+  .pdf-badge{
+    font-size:14px; font-weight:700; padding:6px 10px; border-radius:8px;
+    background:#eee; color:#555;
+  }
+  .att-actions{ display:flex; justify-content:space-between; gap:6px; }
+  .att-actions button{
+    flex:1; border:none; border-radius:8px; padding:6px 0; cursor:pointer;
+    background:#c78b2e; color:#fff; font-weight:700; font-size:12px;
+  }
+  .att-actions button:disabled{ opacity:.5; cursor:not-allowed; }
+  .att-actions button.danger{ background:#c00; }
+
+  /* Zoom modal */
+  .att-modal-overlay{
+    display:none; position:fixed; inset:0; background:rgba(0,0,0,.75);
+    z-index:20000; align-items:center; justify-content:center; padding:20px;
+  }
+  .att-modal{
+    background:#fff; border-radius:12px; max-width:95vw; max-height:95vh;
+    width:900px; overflow:hidden; position:relative;
+  }
+  .att-modal-header{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:10px 14px; border-bottom:1px solid #eee;
+    font-weight:700; color:#333;
+  }
+  .att-modal-close{
+    background:transparent; border:none; font-size:26px; cursor:pointer; color:#9a1f27;
+  }
+  .att-modal-body{
+    padding:10px; display:flex; align-items:center; justify-content:center;
+    background:#111;
+  }
+  .att-modal-body img{ max-width:100%; max-height:82vh; object-fit:contain; }
+  .att-modal-body iframe{ width:90vw; height:82vh; border:none; background:#fff; }
+</style>
+
+<h3>
+  {% if locked %}
+    View Hatch
+  {% elif is_edit %}
+    Edit Hatch
+  {% else %}
+    Add New Hatch
+  {% endif %}
+</h3>
+
+
+
+<!-- Flash Messages -->
+<div class="flash-messages">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+</div>
+
+<form 
+  action="{% if is_edit %}{{ url_for('edit_hatchery', hatchery_id=hatchery_id) }}{% else %}{{ url_for('hatchery') }}{% endif %}" 
+  id="form-validation-hatchery" 
+  method="POST"
+  enctype="multipart/form-data">
+
+
+
+
+ <div class="sale-status-container">
+  <label class="sale-status-option">
+    <input type="radio"
+           name="receipt_status"
+           value="9101"
+           {% if hatchery_data.statusId == 9101 %}checked{% endif %}
+           {% if locked %}disabled{% endif %}>
+    <span class="custom-radio"></span>
+    Hold
+  </label>
+
+  <label class="sale-status-option">
+    <input type="radio"
+           name="receipt_status"
+           value="9100"
+           {% if hatchery_data.statusId == 9100 %}checked{% endif %}
+           {% if locked %}disabled{% endif %}>
+    <span class="custom-radio"></span>
+    Post
+  </label>
+</div>
+
+
+
+
+
+
+
+  <div class="flex-container">
+    <div id="hatch-section" class="section open">
+      <div class="section-heading" onclick="toggleSection('hatch-section')">
+        <span>Hatch Form</span>
+        <i class="fas fa-chevron-down"></i>
+      </div>
+      <div class="section-content">
+        {% if is_edit %}
+  <input type="hidden" name="HatcheryID" value="{{ hatchery_id }}">
+{% endif %}
+
+
+        <!-- Hatch No and Hatch Date -->
+        <div class="form-row" style="display: flex; gap: 1rem;">
+          <div class="form-group" style="flex: 1;">
+            <label for="hatchId">Hatch No:</label>
+            <input
+              type="text"
+              id="hatchId"
+              name="hatchId"
+              value="{{ hatchery_data.hatchId | default('') }}"
+              class="form-control"
+              {% if locked %}readonly{% endif %}
+              required>
+          </div>
+          <div class="form-group" style="flex: 1;">
+            <label for="hatchDate">Hatch Date:</label>
+            <input
+              type="date"
+              id="hatchDate"
+              name="hatchDate"
+              value="{{ hatchery_data.hatchDate | default('') }}"
+              class="form-control"
+              {% if locked %}readonly{% endif %}
+              required>
+          </div>
+        </div>
+
+        <!-- Flock No and Eggs Set -->
+        <div class="form-row" style="display: flex; gap: 1rem;">
+          <div class="form-group" style="flex: 1;">
+            <label for="flockId">Flock No:</label>
+            <select
+              id="flockId"
+              name="flockId"
+              class="form-control"
+              {% if locked %}disabled{% endif %}
+              required>
+              <option value="">Select Flock No</option>
+              <option value="new_flock" class="add-new-option">+ Add New Flock</option>
+              {% for flock in flocks %}
+                <option
+                  value="{{ flock.FlockID }}"
+                  {% if hatchery_data.flockId == flock.FlockID|string %}selected{% endif %}>
+                  {{ flock.FlockNo }}
+                </option>
+              {% endfor %}
+            </select>
+            {% if locked %}
+              <input type="hidden" name="flockId" value="{{ hatchery_data.flockId }}">
+            {% endif %}
+          </div>
+          <div class="form-group" style="flex: 1;">
+            <label for="capacity">Eggs Set:</label>
+            <input
+              type="number"
+              id="capacity"
+              name="capacity"
+              value="{{ hatchery_data.capacity }}"
+              class="form-control"
+              {% if locked %}readonly{% endif %}
+              min="1"
+              required>
+          </div>
+        </div>
+
+       <!-- Location (City) aligned with empty div -->
+<div class="form-row" style="display: flex; gap: 1rem;">
+  <div class="form-group" style="flex: 1;">
+    <label for="cityId">Location (City):</label>
+    <select
+      id="cityId"
+      name="cityId"
+      class="form-control"
+      {% if locked %}disabled{% endif %}
+      required>
+      <option value="">Select City</option>
+      <option value="new_location" class="add-new-option">+ Add New Location</option>
+      {% for cid, cname in cities %}
+        <option
+          value="{{ cid }}"
+          {% if hatchery_data.cityId == cid|string %}selected{% endif %}>
+          {{ cname }}
+        </option>
+      {% endfor %}
+    </select>
+    {% if locked %}
+      <input type="hidden" name="cityId" value="{{ hatchery_data.cityId }}">
+    {% endif %}
+  </div>
+  <div class="form-group" style="flex: 1;"></div>
+</div>
+<div class="form-row" style="display:flex; gap:1rem;">
+  <div class="form-group" style="flex:1;">
+    <label>Attachments:</label>
+
+    <input type="file"
+           id="hatchAttachments"
+           name="attachments"
+           class="form-control"
+           multiple
+           accept=".png,.jpg,.jpeg,.pdf,.gif,.webp"
+           {% if locked %}disabled{% endif %}>
+
+    <small style="display:block;margin-top:6px;color:#666;">
+      Tip: select multiple files at once, then use ← → to reorder.
+    </small>
+
+    <div id="hatchAttachmentsPreview" class="att-wrap" style="margin-top:10px;"></div>
+
+    {# ✅ Saved Attachments (SHOW ON EDIT OR VIEW) #}
+    {% if (locked or is_edit) %}
+      {% if attachments and attachments|length %}
+        <div style="margin-top:12px;font-weight:700;color:#444;">Saved Attachments</div>
+
+        <div class="att-wrap" id="savedAttWrap" style="margin-top:10px;">
+          {% for a in attachments %}
+            {% set mt = (a.MimeType or '')|lower %}
+
+            <div class="att-card" data-attach-id="{{ a.AttachmentID }}">
+              {% if is_edit and not locked %}
+                <button type="button" class="att-x" title="Remove"></button>
+              {% endif %}
+
+              <div class="att-name" title="{{ a.FileName }}">{{ a.FileName }}</div>
+
+              <div class="att-preview"
+                   onclick="openSavedHatchAttModal('{{ a.FileName|e }}','{{ a.inline_url }}','{{ mt }}')">
+                {% if mt.startswith('image/') %}
+                  <img src="{{ a.inline_url }}" alt="{{ a.FileName }}">
+                {% else %}
+                  <div class="pdf-badge">PDF</div>
+                {% endif %}
+              </div>
+
+              <div class="att-actions">
+                <button type="button" onclick="window.open('{{ a.inline_url }}','_blank')">View</button>
+                <button type="button" onclick="window.location='{{ a.download_url }}'">Download</button>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+
+        {% if is_edit and not locked %}
+          <div id="deleteInputs"></div>
+          <small style="display:block;margin-top:6px;color:#666;">
+            Click <b>×</b> to mark a file for deletion. Click again to undo. Then press Update.
+          </small>
+        {% endif %}
+
+      {% else %}
+        <div class="text-muted" style="margin-top:8px;">No attachments.</div>
+      {% endif %}
+    {% endif %}
+
+  </div>
+</div>
+
+
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Add New Location Modal -->
+  <div id="addLocationModal" class="modal-drawer" style="display: none;">
+    <button class="close-btn" onclick="closeAddLocationModal()">&times;</button>
+    <div class="modal-header">Add New Location</div>
+    <div class="modal-body">
+      <div class="input-group">
+        <label for="ajax_location_name">Location Name:</label>
+        <input
+          type="text"
+          id="ajax_location_name"
+          placeholder="Enter Location Name">
+      </div>
+      <div class="input-group">
+        <label for="ajax_location_description">Description:</label>
+        <textarea
+          id="ajax_location_description"
+          class="form-control"
+          placeholder="Enter Description"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button id="saveLocationBtn" type="button" class="btn btn-primary">Save</button>
+      <button type="button" class="btn" onclick="closeAddLocationModal()">Cancel</button>
+    </div>
+  </div>
+  <div id="locationModalOverlay" class="modal-overlay" style="display: none;"></div>
+
+  <!-- Add New Farm Modal -->
+  <div id="addFarmModal" class="modal-drawer" style="display: none;">
+    <button class="close-btn" onclick="closeAddFarmModal()">&times;</button>
+    <div class="modal-header">Add New Farm</div>
+    <div class="modal-body">
+      <div class="input-group">
+        <label for="farm_name">Farm Name:</label>
+        <input type="text" id="farm_name" placeholder="Enter Farm Name">
+      </div>
+      <div class="input-group">
+        <label for="farm_city">City:</label>
+        <select id="farm_city" class="form-control">
+          <option value="" disabled selected>Select City</option>
+          {% for cid, cname in cities %}
+            <option value="{{ cid }}">{{ cname }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="input-group">
+        <label for="manager_name">Manager Name:</label>
+        <input type="text" id="manager_name" placeholder="Enter Manager Name">
+      </div>
+      <div class="input-group">
+        <label for="contact_number">Contact Number:</label>
+        <input type="text" id="contact_number" placeholder="Enter Contact Number">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" id="saveFarmBtn" type="button">Save</button>
+      <button class="btn" onclick="closeAddFarmModal()">Cancel</button>
+    </div>
+  </div>
+  <div id="farmModalOverlay" class="modal-overlay" style="display: none;"></div>
+
+  <!-- Add New Flock Type Modal -->
+  <div id="flockTypeDrawer" class="modal-drawer" style="display: none;">
+    <button class="close-btn" onclick="closeFlockTypeDrawer()">&times;</button>
+    <div class="modal-header">Add New Flock Type</div>
+    <div class="modal-body">
+      <div class="input-group">
+        <label for="newFlockTypeName">Flock Type Name:</label>
+        <input
+          type="text"
+          id="newFlockTypeName"
+          placeholder="Enter flock type name">
+      </div>
+      <div class="input-group">
+        <label for="newFlockTypeDescription">Description:</label>
+        <input
+          type="text"
+          id="newFlockTypeDescription"
+          placeholder="Enter description">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" id="saveFlockTypeBtn" type="button">Submit</button>
+      <button class="btn" onclick="closeFlockTypeDrawer()">Cancel</button>
+    </div>
+  </div>
+  <div id="flockTypeOverlay" class="modal-overlay" style="display: none;"></div>
+
+  <!-- Add New Flock Modal -->
+  <div id="addFlockModal" class="modal-drawer" style="display: none;">
+    <button class="close-btn" onclick="closeAddFlockModal()">&times;</button>
+    <div class="modal-header">Add New Flock</div>
+    <div class="modal-body">
+      <div class="input-group">
+        <label for="flockType">Flock Type:</label>
+        <select id="flockType" class="form-control">
+          <option value="" disabled selected>Select Flock Type</option>
+          <option value="add-new" class="add-new-option">+ Add New Flock Type</option>
+          {% for ptid, ptname in flock_types %}
+            <option value="{{ ptname }}">{{ ptname }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="input-group">
+        <label for="farmHouse">Farm House:</label>
+        <select id="farmHouse" class="form-control">
+          <option value="" disabled selected>Select Farm House</option>
+          <option value="add-new" class="add-new-option">+ Add New Farm House</option>
+          {% for vid, vname in vicinities %}
+            <option value="{{ vid }}">{{ vname }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="input-group">
+        <label for="flockNumber">Flock Number:</label>
+        <input type="text" id="flockNumber" placeholder="Enter Flock Number">
+      </div>
+      <div class="input-group">
+        <label for="flockDate">Flock Date:</label>
+        <input type="date" id="flockDate">
+      </div>
+      <div class="input-group">
+        <label for="numBirds">Number of Birds:</label>
+        <input type="number" id="numBirds" min="1">
+      </div>
+      <div class="input-group">
+        <label for="ageWeeks">Age in Weeks:</label>
+        <input type="number" id="ageWeeks" min="1">
+      </div>
+      <div class="input-group" style="flex-basis: 100%;">
+        <label for="flockRemarks">Remarks:</label>
+        <input type="text" id="flockRemarks" placeholder="Enter Remarks">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" id="saveFlockBtn" type="button">Save</button>
+      <button class="btn" onclick="closeAddFlockModal()">Cancel</button>
+    </div>
+  </div>
+  <div id="flockModalOverlay" class="modal-overlay" style="display: none;"></div>
+
+  <!-- Hatchery Details (now inside the same <form>) -->
+  <div id="detailsSection">
+    <h3 id="details">Hatchery Details</h3>
+    <div class="table-wrapper">
+      <table class="form-table" id="hatchTable">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Products</th>
+            <th>Quantity</th>
+          </tr>
+        </thead>
+        <tbody>
+{% for row in hatchery_details %}
+  <tr>
+    <td>{{ loop.index }}</td>
+    <td>
+      <select name="productId[]" class="form-control" {% if locked %}disabled{% endif %} required>
+        <option value="">Select Product Grade</option>
+        {# unpack your tuple into pid, pname, grade #}
+{% for pid, pname, grade in products %}
+  <option value="{{ pid }}"
+    {% if pid == row.ProductID %}selected{% endif %}>
+    {{ pname }}
+  </option>
+{% endfor %}
+
+
+
+      </select>
+      {% if locked %}
+        <input type="hidden" name="productId[]" value="{{ row.ProductID }}">
+      {% endif %}
+    </td>
+    <td>
+      <input
+        type="number"
+        name="quantity[]"
+        class="form-control"
+        value="{{ row.GradeQTY }}"
+        min="0"
+        step="0.01"
+        {% if locked %}readonly{% endif %}
+        required>
+    </td>
+  </tr>
+  {% endfor %}
+</tbody>
+
+      </table>
+    </div>
+
+  
+<!-- Summary Section for Hatchery (with Submit button inside) -->
+<div class="summary-section-wrapper">
+  <div class="right-summary">
+    <div class="summary-item">
+      <label for="availableForSale">Available for Sale:</label>
+      <input type="text" id="availableForSale" name="availableForSale" readonly class="form-control" value="0.00">
+    </div>
+    <div class="summary-item">
+      <label for="twoPercentValue">2%:</label>
+      <input type="text" id="twoPercentValue" name="twoPercentValue" readonly class="form-control" value="0.00">
+    </div>
+    <div class="summary-item">
+      <label for="totalValue">Total:</label>
+      <input type="text" id="totalValue" name="totalValue" readonly class="form-control" value="0.00">
+    </div>
+    <div class="summary-item">
+      <label for="hchPercentage">HCH%:</label>
+      <input type="text" id="hchPercentage" name="hchPercentage" readonly class="form-control" value="0.00%">
+    </div>
+
+    <!-- Submit Button goes here -->
+{% if not locked %}
+  <div class="form-actions" style="text-align: center; margin-top: 30px;">
+    <button
+      type="submit"
+      name="action"
+      value="finalSubmit"
+      class="btn btn-primary">
+      {{ 'Update' if is_edit else 'Submit' }}
+    </button>
+  </div>
+{% endif %}
+
+
+  </div>
+</div>
+
+</form>
+
+<!-- Add New Product Modal -->
+<div id="addProductModal" class="modal-drawer">
+  <button class="close-btn" onclick="closeAddProductModal()">&times;</button>
+  <div class="modal-header">Add New Product</div>
+  <div class="modal-body">
+    {% for id, label, type, options in [
+      ('ajax_product_name',        'Product Name',       'text',     None),
+      ('ajax_product_type_id',     'Product Type',       'select',   product_types),
+      ('ajax_product_category_id', 'Product Category',   'select',   product_categories),
+      ('ajax_uom_id',              'Unit Of Measure',    'select',   uom_list),
+      ('ajax_unit_price',          'Unit Price',         'number',   None),
+      ('ajax_selling_price',       'Selling Price',      'number',   None),
+      ('ajax_min_stock_level',     'Min Stock Level',    'number',   None),
+      ('ajax_item_type_id',        'Item Type',          'select',   item_types),
+      ('ajax_product_grade_id',    'Egg Grade',          'select',   egg_grades),
+      ('ajax_farm_id',             'Assign to Farm',     'select',   farms),
+      ('ajax_description',         'Description',        'textarea',None)
+    ] %}
+      <div class="input-group">
+        <label for="{{ id }}">{{ label }}:</label>
+
+        {% if id == 'ajax_farm_id' %}
+          <!-- explicitly unpack farm tuples -->
+          <select id="{{ id }}" class="form-control">
+            <option value="" disabled selected>Select {{ label }}</option>
+            {% for farm_id, farm_name in farms %}
+              <option value="{{ farm_id }}">{{ farm_name }}</option>
+            {% endfor %}
+          </select>
+
+        {% elif type == 'select' %}
+          <!-- generic select for everything else -->
+          <select id="{{ id }}" class="form-control">
+            <option value="" disabled selected>Select {{ label }}</option>
+            {% for val, text in options %}
+              <option value="{{ val }}">{{ text }}</option>
+            {% endfor %}
+          </select>
+
+        {% elif type == 'textarea' %}
+          <textarea id="{{ id }}" class="form-control" placeholder="Enter {{ label }}"></textarea>
+
+        {% else %}
+          <input
+            type="{{ type }}"
+            id="{{ id }}"
+            class="form-control no-spinner"
+            placeholder="Enter {{ label }}">
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+
+  <div class="modal-footer">
+    <button id="saveProductBtn" type="button" class="btn btn-primary">Save</button>
+    <button type="button" class="btn" onclick="closeAddProductModal()">Cancel</button>
+  </div>
+</div>
+<div id="productModalOverlay" class="modal-overlay"></div>
+
+<div id="hatchAttModalOverlay" class="att-modal-overlay">
+  <div class="att-modal">
+    <div class="att-modal-header">
+      <span id="hatchAttModalTitle">Attachment</span>
+      <button type="button" class="att-modal-close" onclick="closeHatchAttModal()">&times;</button>
+    </div>
+    <div class="att-modal-body" id="hatchAttModalBody"></div>
+  </div>
+</div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+<script>
+$(document).ready(function() {
+  // ── ADD NEW LOCATION ─────────────────────────────────────────
+  $('#cityId').on('change', function() {
+    if (this.value === 'new_location') {
+      $('#locationModalOverlay, #addLocationModal').show();
+    }
+  });
+
+  window.closeAddLocationModal = function() {
+    $('#locationModalOverlay, #addLocationModal').hide();
+    $('#cityId').val($('#cityId option:first').val()).trigger('change');
+  };
+
+  $('#saveLocationBtn').on('click', async function() {
+    const nameField = $('#ajax_location_name').val().trim();
+    const descField = $('#ajax_location_description').val().trim();
+
+    if (!nameField) {
+      return alert('Location Name is required.');
+    }
+
+    try {
+      const resp = await fetch('{{ url_for("add_location_ajax") }}', {
+        method:  'POST',
+        headers: {'Content-Type':'application/json'},
+        body:    JSON.stringify({ name: nameField, description: descField })
+      });
+      const json = await resp.json();
+      if (!resp.ok) throw new Error(json.error || resp.statusText);
+
+      // Append new option to #cityId and select it
+      const $sel = $('#cityId');
+      const $opt = $('<option>', {
+        value:    json.id,
+        text:     json.name,
+        selected: true
+      });
+      $sel.append($opt).trigger('change');
+
+      closeAddLocationModal();
+      $('#addLocationModal input, #addLocationModal textarea').val('');
+    } catch(err) {
+      alert('Error adding location:\n' + err.message);
+    }
+  });
+
+
+  // ── ADD NEW FARM ─────────────────────────────────────────
+  $('#farmHouse').on('change', function() {
+    if (this.value === 'add-new') {
+      $('#farmModalOverlay').css('z-index','10002').show();
+      $('#addFarmModal').css('z-index','10003').show();
+      this.value = '';
+    }
+  });
+
+  $('#saveFarmBtn').on('click', async function() {
+    const nameField    = $('#farm_name').val().trim();
+    const citySelect   = $('#farm_city').val();
+    const managerField = $('#manager_name').val().trim();
+    const contactField = $('#contact_number').val().trim();
+
+    if (!nameField || !citySelect) {
+      return alert("Farm Name and City are required.");
+    }
+
+    try {
+      const resp = await fetch('{{ url_for("add_farm_ajax") }}', {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          farm_name:      nameField,
+          city_id:        parseInt(citySelect),
+          manager_name:   managerField || null,
+          contact_number: contactField || null
+        })
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || resp.statusText);
+
+      // Append new farm into <select id="farmHouse"> and select it
+      const $sel = $('#farmHouse');
+      const $opt = $('<option>', {
+        value: data.farm_id,
+        text:  data.farm_name,
+        selected: true
+      });
+      $sel.append($opt).trigger('change');
+
+      // Clear modal inputs & close it
+      $('#farm_name, #farm_city, #manager_name, #contact_number').val('');
+      closeAddFarmModal();
+    } catch(err) {
+      alert("Error adding Farm House:\n" + err.message);
+    }
+  });
+
+  window.closeAddFarmModal = function() {
+    $('#farmModalOverlay, #addFarmModal').hide();
+  };
+
+
+  // ── ADD NEW FLOCK ─────────────────────────────────────────
+  $('#flockId').on('change', function () {
+    if (this.value === 'new_flock') {
+      $('#flockModalOverlay, #addFlockModal').css('z-index','10000').show();
+      $('#addFlockModal').css('z-index','10001');
+    }
+  });
+
+  window.closeAddFlockModal = function () {
+    $('#flockModalOverlay, #addFlockModal').hide();
+    $('#flockId').val($('#flockId option:first').val()).trigger('change');
+  };
+
+  // ── NESTED: ADD NEW FLOCK TYPE ─────────────────────────────
+  $('#flockType').on('change', function() {
+    if (this.value === 'add-new') {
+      $('#flockTypeOverlay').css('z-index','10002').show();
+      $('#flockTypeDrawer').css('z-index','10003').show();
+      this.value = '';
+    }
+  });
+
+  $('#saveFlockTypeBtn').on('click', async function() {
+    const nameInput = $('#newFlockTypeName').val().trim();
+    const descInput = $('#newFlockTypeDescription').val().trim();
+
+    if (!nameInput) {
+      return alert("Please enter a Flock Type name.");
+    }
+
+    try {
+      const resp = await fetch('{{ url_for("add_flock_type_ajax") }}', {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: nameInput, description: descInput })
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || resp.statusText);
+
+      // Append new flock type into <select id="flockType"> and select it
+      const $sel = $('#flockType');
+      const $opt = $('<option>', {
+        value: data.name,
+        text:  data.name,
+        selected: true
+      });
+      $sel.append($opt).trigger('change');
+
+      // Clear modal inputs & close it
+      $('#newFlockTypeName, #newFlockTypeDescription').val('');
+      closeFlockTypeDrawer();
+    } catch(err) {
+      alert("Error adding Flock Type:\n" + err.message);
+    }
+  });
+
+  window.closeFlockTypeDrawer = function() {
+    $('#flockTypeOverlay, #flockTypeDrawer').hide();
+  };
+
+
+  // ── “Add New Flock” SUBMIT ────────────────────────────────
+  $('#saveFlockBtn').on('click', async function () {
+    const payload = {
+      flock_type:   $('#flockType').val().trim(),
+      farm_house:   parseInt($('#farmHouse').val(), 10) || 0,
+      flock_number: $('#flockNumber').val().trim(),
+      flock_date:   $('#flockDate').val(),
+      num_birds:    parseInt($('#numBirds').val(), 10) || 0,
+      age_weeks:    parseInt($('#ageWeeks').val(), 10) || 0,
+      remarks:      $('#flockRemarks').val().trim() || null
+    };
+
+    if (!payload.flock_type || !payload.farm_house
+        || !payload.flock_number || !payload.flock_date
+        || payload.num_birds <= 0 || payload.age_weeks <= 0) {
+      return alert('All fields are required and numeric values must be > 0.');
+    }
+
+    try {
+      const resp = await fetch('{{ url_for("add_flock_ajax") }}', {
+        method:  'POST',
+        headers: {'Content-Type':'application/json'},
+        body:    JSON.stringify(payload)
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || resp.statusText);
+
+      // Append new option to #flockId and select it
+      const $sel = $('#flockId');
+      const $opt = $('<option>', {
+        value:    data.flock_id,
+        text:     data.flock_number,
+        selected: true
+      });
+      $sel.append($opt).trigger('change');
+
+      closeAddFlockModal();
+      $('#addFlockModal input, #addFlockModal select').val('');
+    } catch (err) {
+      alert('Error adding flock:\n' + err.message);
+    }
+  });
+
+
+  // ── ADD NEW PRODUCT ─────────────────────────────────────────
+  $('select[name="productId[]"]').each(function() {
+    if (!$(this).find('option[value="new_product"]').length) {
+      $(this).prepend(
+        '<option value="new_product" class="add-new-option">+ Add New Product</option>'
+      );
+    }
+  });
+
+  $(document).on('change', 'select[name="productId[]"]', function() {
+    if (this.value === 'new_product') {
+      $('#productModalOverlay, #addProductModal').show();
+      $(this).val('');
+    }
+  });
+
+  window.closeAddProductModal = function() {
+    $('#productModalOverlay, #addProductModal').hide();
+    $('#addProductModal input, #addProductModal select').val('');
+  };
+
+  $('#saveProductBtn').on('click', async function() {
+    const payload = {
+      product_name:        $('#ajax_product_name').val().trim(),
+      product_type_id:     $('#ajax_product_type_id').val(),
+      product_category_id: $('#ajax_product_category_id').val(),
+      uom_id:              $('#ajax_uom_id').val(),
+      unit_price:          $('#ajax_unit_price').val(),
+      selling_price:       $('#ajax_selling_price').val(),
+      purchase_price:      $('#ajax_purchase_price').val(),
+      min_stock_level:     $('#ajax_min_stock_level').val(),
+      initial_quantity:    $('#ajax_initial_quantity').val(),
+      item_type_id:        $('#ajax_item_type_id').val(),
+      farm_id:             $('#ajax_farm_id').val(),
+      product_grade_id:    $('#ajax_product_grade_id').val(),
+      description:         $('#ajax_description').val().trim()
+    };
+
+    if (!payload.product_name
+      || !payload.product_type_id
+      || !payload.product_category_id
+      || !payload.uom_id
+    ) {
+      return alert('Name, Type, Category & UOM are required.');
+    }
+
+    try {
+      const resp = await fetch('{{ url_for("add_product_ajax") }}', {
+        method:  'POST',
+        headers: {'Content-Type':'application/json'},
+        body:    JSON.stringify(payload)
+      });
+      const json = await resp.json();
+      if (!resp.ok) throw new Error(json.error || resp.statusText);
+
+      const opt = new Option(json.product_name, json.product_id, true, true);
+      opt.dataset.description = json.description || '';
+      opt.dataset.unitprice   = json.unit_price   || '';
+      $('select[name="productId[]"]').append(opt).trigger('change');
+
+      closeAddProductModal();
+    } catch(err) {
+      alert('Error adding product:\n' + err.message);
+    }
+  });
+
+
+  // ── COLLAPSE / EXPAND ─────────────────────────────────────────
+  function recalcAll() {
+    const rows = $('#hatchTable tbody tr');
+    let available = 0, cull = 0;
+
+    rows.each(function() {
+      const $row = $(this);
+      const qty   = parseFloat($row.find('input[name="quantity[]"]').val()) || 0;
+      const text  = $row.find('select[name="productId[]"] option:selected').text() || '';
+
+      if (/cull/i.test(text)) {
+        cull += qty;
+      } else {
+        available += qty;
+      }
+    });
+
+    const twoPct = available * 0.02;
+    const total = available + twoPct + cull;
+    const capacity = parseFloat($('#capacity').val()) || 0;
+    const hchPct = capacity > 0 ? (total / capacity * 100) : 0;
+
+    $('#availableForSale').val(available.toFixed(2));
+    $('#twoPercentValue').val(twoPct.toFixed(2));
+    $('#totalValue').val(total.toFixed(2));
+    $('#hchPercentage').val(hchPct.toFixed(2) + '%');
+  }
+
+  function updateFinalSubmitVisibility() {
+    const rows = $('#hatchTable tbody tr');
+    const visible = rows.toArray().some(row => {
+      const sel = $(row).find('select[name="productId[]"]').val();
+      const qty = parseFloat($(row).find('input[name="quantity[]"]').val()) || 0;
+      return sel && qty > 0;
+    });
+    $('#finalSubmitSection').toggle(visible);
+  }
+
+  $(window).on('resize', () => {
+    $('.section.open .section-content').each(function() {
+      this.style.maxHeight = this.scrollHeight + 'px';
+    });
+  });
+
+  $('#hatchTable tbody').on('input change', 'input[name="quantity[]"], select[name="productId[]"]', function() {
+    recalcAll();
+    updateFinalSubmitVisibility();
+  });
+
+  $('#capacity').on('input', recalcAll);
+
+  recalcAll();
+  updateFinalSubmitVisibility();
+
+
+  // ── UTILITY FOR COLLAPSE ────────────────────────────────────
+  window.toggleSection = function(id) {
+    const section = document.getElementById(id);
+    if (!section) return;
+    const content = section.querySelector('.section-content');
+    if (section.classList.toggle('open')) {
+      content.style.maxHeight = content.scrollHeight + 'px';
+    } else {
+      content.style.maxHeight = null;
+    }
+  };
+});
+</script>
+
+<script>
+  $(document).ready(function () {
+    function formatSelectOption(data) {
+      if (!data.id) return data.text;
+      if (data.id === 'new_flock' || data.id === 'new_location') {
+        return $('<span class="select2-results__option add-new-option">+ Add New</span>');
+      }
+      return data.text;
+    }
+
+    // Enable Select2 with search for Flock No
+    $('#flockId').select2({
+      placeholder: "Select Flock No",
+      allowClear: true,
+      width: 'resolve',
+      templateResult: formatSelectOption
+    });
+
+    // Enable Select2 with search for City
+    $('#cityId').select2({
+      placeholder: "Select City",
+      allowClear: true,
+      width: 'resolve',
+      templateResult: formatSelectOption
+    });
+
+    // Optional: handle modal logic for “+ Add New” if you’re using it
+    $('#flockId').on('select2:select', function (e) {
+      if (e.params.data.id === 'new_flock') {
+        // Trigger your modal logic here
+        $(this).val(null).trigger('change');
+        openAddFlockModal(); // replace with your actual function
+      }
+    });
+
+    $('#cityId').on('select2:select', function (e) {
+      if (e.params.data.id === 'new_location') {
+        $(this).val(null).trigger('change');
+        openAddLocationModal(); // replace with your actual function
+      }
+    });
+  });
+
+
+  // === APPLY SELECT2 TO PRODUCT DROPDOWNS ===
+$('select[name="productId[]"]').select2({
+  width: '100%',
+  placeholder: "Select Product Grade",
+  templateResult: function (data) {
+    if (!data.id) return data.text;
+    if ($(data.element).hasClass('add-new-option')) {
+      const $option = $('<span style="color: #ff5733;">' + data.text + '</span>');
+      return $option;
+    }
+    return data.text;
+  },
+  templateSelection: function (data) {
+    return data.text;
+  }
+});
+
+// re-apply select2 dynamically when new rows/products are added
+$('#hatchTable').on('DOMNodeInserted', 'select[name="productId[]"]', function () {
+  $(this).select2({
+    width: '100%',
+    placeholder: "Select Product Grade"
+  });
+});
+
+</script>
+<script>
+  // ===== Hatchery attachments (multi + reorder + zoom) =====
+  let hatchFiles = [];
+
+  function syncHatchFileInput(){
+    const input = document.getElementById('hatchAttachments');
+    if (!input) return;
+    const dt = new DataTransfer();
+    hatchFiles.forEach(f => dt.items.add(f));
+    input.files = dt.files;
+  }
+
+  function moveHatchFile(idx, dir){
+    const newIdx = idx + dir;
+    if (newIdx < 0 || newIdx >= hatchFiles.length) return;
+    [hatchFiles[idx], hatchFiles[newIdx]] = [hatchFiles[newIdx], hatchFiles[idx]];
+    syncHatchFileInput();
+    renderHatchAttachments();
+  }
+
+  function removeHatchFile(idx){
+    hatchFiles.splice(idx, 1);
+    syncHatchFileInput();
+    renderHatchAttachments();
+  }
+
+  function openHatchAttModal(title, file){
+    const overlay = document.getElementById('hatchAttModalOverlay');
+    const body    = document.getElementById('hatchAttModalBody');
+    const tEl     = document.getElementById('hatchAttModalTitle');
+    if (!overlay || !body || !tEl) return;
+
+    tEl.textContent = title || 'Attachment';
+    body.innerHTML = '';
+
+    const url = URL.createObjectURL(file);
+
+    if (file.type && file.type.startsWith('image/')){
+      const img = document.createElement('img');
+      img.src = url;
+      img.onload = () => URL.revokeObjectURL(url);
+      body.appendChild(img);
+    } else {
+      const iframe = document.createElement('iframe');
+      iframe.src = url;
+      iframe.onload = () => URL.revokeObjectURL(url);
+      body.appendChild(iframe);
+    }
+
+    overlay.style.display = 'flex';
+  }
+
+  function closeHatchAttModal(){
+    const overlay = document.getElementById('hatchAttModalOverlay');
+    const body    = document.getElementById('hatchAttModalBody');
+    if (body) body.innerHTML = '';
+    if (overlay) overlay.style.display = 'none';
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeHatchAttModal();
+  });
+
+  document.addEventListener('click', (e) => {
+    const overlay = document.getElementById('hatchAttModalOverlay');
+    if (overlay && e.target === overlay) closeHatchAttModal();
+  });
+
+  function renderHatchAttachments(){
+    const wrap = document.getElementById('hatchAttachmentsPreview');
+    if (!wrap) return;
+    wrap.innerHTML = '';
+
+    hatchFiles.forEach((file, idx) => {
+      const card = document.createElement('div');
+      card.className = 'att-card';
+
+      const name = document.createElement('div');
+      name.className = 'att-name';
+      name.title = file.name;
+      name.textContent = file.name;
+
+      const prev = document.createElement('div');
+      prev.className = 'att-preview';
+
+      if (file.type && file.type.startsWith('image/')){
+        const img = document.createElement('img');
+        const url = URL.createObjectURL(file);
+        img.src = url;
+        img.onload = () => URL.revokeObjectURL(url);
+        prev.appendChild(img);
+      } else {
+        const badge = document.createElement('div');
+        badge.className = 'pdf-badge';
+        badge.textContent = 'PDF';
+        prev.appendChild(badge);
+      }
+
+      prev.onclick = () => openHatchAttModal(file.name, file);
+
+      const actions = document.createElement('div');
+      actions.className = 'att-actions';
+
+      const leftBtn = document.createElement('button');
+      leftBtn.type = 'button';
+      leftBtn.innerHTML = '&#8592;';
+      leftBtn.disabled = idx === 0;
+      leftBtn.onclick = () => moveHatchFile(idx, -1);
+
+      const rightBtn = document.createElement('button');
+      rightBtn.type = 'button';
+      rightBtn.innerHTML = '&#8594;';
+      rightBtn.disabled = idx === hatchFiles.length - 1;
+      rightBtn.onclick = () => moveHatchFile(idx, +1);
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'danger';
+      delBtn.innerHTML = '&#10005;';
+      delBtn.onclick = () => removeHatchFile(idx);
+
+      actions.append(leftBtn, rightBtn, delBtn);
+
+      card.append(name, prev, actions);
+      wrap.appendChild(card);
+    });
+
+    // Keep section height correct if collapsible
+    const sec = document.getElementById('hatch-section');
+    if (sec && sec.classList.contains('open')) {
+      const c = sec.querySelector('.section-content');
+      if (c) c.style.maxHeight = c.scrollHeight + 'px';
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const input = document.getElementById('hatchAttachments');
+    if (!input) return;
+
+    input.addEventListener('change', () => {
+      const newOnes = Array.from(input.files || []);
+      if (!newOnes.length) return;
+
+      hatchFiles = hatchFiles.concat(newOnes);
+
+      input.value = ''; // allow same file again
+      syncHatchFileInput();
+      renderHatchAttachments();
+    });
+
+    // Safety before submit
+    const form = document.getElementById('form-validation-hatchery');
+    if (form) form.addEventListener('submit', () => syncHatchFileInput());
+
+    renderHatchAttachments();
+  });
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function(){
+  const wrap = document.getElementById("savedAttWrap");
+  const delBox = document.getElementById("deleteInputs");
+  if (!wrap || !delBox) return;
+
+  wrap.addEventListener("click", function(e){
+    const btn = e.target.closest(".att-x");
+    if (!btn) return;
+
+    const card = btn.closest(".att-card");
+    if (!card) return;
+
+    const id = card.getAttribute("data-attach-id");
+    if (!id) return;
+
+    const inputId = "del-att-" + id;
+
+    // toggle
+    if (card.classList.contains("is-deleting")){
+      card.classList.remove("is-deleting");
+      const inp = document.getElementById(inputId);
+      if (inp) inp.remove();
+    } else {
+      card.classList.add("is-deleting");
+
+      // create hidden input
+      if (!document.getElementById(inputId)){
+        const inp = document.createElement("input");
+        inp.type = "hidden";
+        inp.name = "delete_attachment_ids[]";
+        inp.value = id;
+        inp.id = inputId;
+        delBox.appendChild(inp);
+      }
+    }
+  });
+});
+</script>
+<style>/* ===== Saved attachments cards (Edit/View) ===== */
+.att-card{ position:relative; }
+
+.att-x{
+  position:absolute;
+  top:6px;
+  right:6px;
+  width:28px;
+  height:28px;
+  border:none;
+  border-radius:8px;
+  background:#c00;
+  color:#fff;
+  font-weight:900;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  line-height:1;
+  box-shadow:0 2px 6px rgba(0,0,0,.15);
+}
+.att-x:hover{ transform:scale(1.05); }
+
+.att-card.is-deleting{
+  opacity:.55;
+  filter: grayscale(70%);
+  border-color:#c00;
+}
+.att-card.is-deleting .att-x{
+  background:#2e7d32; /* turns green when marked for delete => acts like undo */
+}
+.att-card.is-deleting .att-x::after{
+  content:"↩";  /* undo icon */
+  font-size:14px;
+}
+.att-x::after{
+  content:"×";
+  font-size:18px;
+}
+</style>
+{% endblock %}

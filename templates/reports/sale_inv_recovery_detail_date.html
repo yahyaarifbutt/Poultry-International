@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+  <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/reports.css') }}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+{% endblock %}
+
+{% block content %}
+
+<div class="receipt-section">
+  <h3>Sale Invoices/Credits Recovery Detail (By Date)</h3>
+  <form action="{{ url_for('sale_inv_recovery_detail_date') }}" method="POST">
+  <div class="form-row">
+    
+
+    <!-- Customers Select Bar (Dynamic) -->
+    <div class="form-group">
+      <label for="customers">Customers:</label>
+      <select id="customers" name="customers" class="form-control select2" data-placeholder="Select a customer">
+        <option value="" disabled {% if not request.form.get('customers', request.args.get('customers')) %}selected{% endif %}>Select Customer</option>
+        {% for c in customers %}
+          <option value="{{ c[0] }}" {% if request.form.get('customers', request.args.get('customers')) == c[0]|string %}selected{% endif %}>
+            {{ c[1] }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+    <!-- Products Select Bar (Dynamic) -->
+<div class="form-group">
+  <label for="products">Products:</label>
+  <select id="products" name="products" class="form-control select2" data-placeholder="Select a product">
+    <option value="" {% if not request.form.get('products', request.args.get('products')) %}selected{% endif %}>All Products</option>
+    {% for p in products %}
+      <option value="{{ p[0] }}" {% if request.form.get('products', request.args.get('products')) == p[0]|string %}selected{% endif %}>
+        {{ p[1] }}
+      </option>
+    {% endfor %}
+  </select>
+</div>
+
+
+    <!-- Date Range Select Bar -->
+    <div class="form-group">
+      <label for="dateRange">Date Range:</label>
+      <select id="dateRange" name="dateRange" class="form-control">
+        <option value="selectDate" {% if not request.form.get('dateRange', request.args.get('dateRange')) %}selected{% endif %}>Select Date Range</option>
+        <option value="allDates" {% if request.form.get('dateRange', request.args.get('dateRange')) == 'allDates' %}selected{% endif %}>All Dates</option>
+        <option value="today" {% if request.form.get('dateRange', request.args.get('dateRange')) == 'today' %}selected{% endif %}>Today</option>
+        <option value="thisWeek" {% if request.form.get('dateRange', request.args.get('dateRange')) == 'thisWeek' %}selected{% endif %}>This Week</option>
+        <option value="weekToDate" {% if request.form.get('dateRange', request.args.get('dateRange')) == 'weekToDate' %}selected{% endif %}>This Week-to-Date</option>
+        <option value="thisMonth" {% if request.form.get('dateRange', request.args.get('dateRange')) == 'thisMonth' %}selected{% endif %}>This Month</option>
+        <option value="monthToDate" {% if request.form.get('dateRange', request.args.get('dateRange')) == 'monthToDate' %}selected{% endif %}>Month-to-Date</option>
+        <option value="thisYear" {% if request.form.get('dateRange', request.args.get('dateRange')) == 'thisYear' %}selected{% endif %}>This Year</option>
+        <option value="yearToDate" {% if request.form.get('dateRange', request.args.get('dateRange')) == 'yearToDate' %}selected{% endif %}>Year-to-Date</option>
+      </select>
+    </div>
+
+    <!-- Date From Input -->
+    <div class="form-group">
+      <label for="dateFrom">Date From:</label>
+      <input type="date" id="dateFrom" name="dateFrom" class="form-control" 
+        value="{{ request.form.get('dateFrom', request.args.get('dateFrom', '')) }}">
+    </div>
+
+    <!-- Date To Input -->
+    <div class="form-group">
+      <label for="dateTo">Date To:</label>
+      <input type="date" id="dateTo" name="dateTo" class="form-control" 
+        value="{{ request.form.get('dateTo', request.args.get('dateTo', '')) }}">
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="btn">Run Report</button>
+  </div>
+</form>
+</div>
+
+{% if show_report %}
+<div class="report-section" id="reportSection">
+  <div class="report-header">
+    <h3 id="reportHeading">Sale Invoices/Credits Recovery Detail (By Date)</h3>
+    <div class="report-actions">
+      <button id="printReport" class="icon-button" title="Print Report">
+        <i class="fa-solid fa-print"></i>
+      </button>
+      <button id="downloadExcel" class="icon-button" title="Download Excel">
+        <i class="fa-solid fa-file-excel"></i>
+      </button>
+    </div>
+  </div>
+  <div class="report-filters">
+    <p><strong>Date From:</strong> <span id="selectedDateFrom">{{ request.form.get('dateFrom', 'N/A') }}</span></p>
+    <p><strong>Date To:</strong> <span id="selectedDateTo">{{ request.form.get('dateTo', 'N/A') }}</span></p>
+    <p><strong>Customers:</strong> <span id="selectedCustomers">
+      {% if request.form.get('customers') %}
+        {% for c in customers %}
+          {% if request.form.get('customers') == c[0]|string %}
+            {{ c[1] }}
+          {% endif %}
+        {% endfor %}
+      {% else %}
+        All
+      {% endif %}
+    </span></p>
+{% set selected_product = request.form.get('products', request.args.get('products')) %}
+{% if selected_product %}
+  <p><strong>Products:</strong> <span id="selectedProducts">
+    {% for p in products %}
+      {% if selected_product == p[0]|string %}
+        {{ p[1] }}
+      {% endif %}
+    {% endfor %}
+  </span></p>
+{% endif %}
+
+
+
+  </div>
+  <div class="table-container">
+    <table class="styled-table">
+      <thead>
+        <tr>
+          <th>Inv. No.</th>
+          <th>Date</th>
+          <th>Customer</th>
+          <th>Product</th>
+          
+          <th>Total</th>
+          <th>Paid Amount</th>
+          <th>Balance</th>
+        </tr>
+      </thead>
+
+      <tbody>
+  {% if report_data %}
+    {% for row in report_data %}
+    <tr>
+      <td>{{ row.InvoiceNo }}</td>
+      <td class="date-cell">{{ row.InvoiceDate }}</td>
+      <td>{{ row.Customer }}</td>
+      <td>{{ row.Product }}</td>
+      <td>{{ "%.2f"|format(row.Total) }}</td>
+      <td>{{ "%.2f"|format(row.Amount) }}</td>
+      <td>{{ "%.2f"|format(row.Balance) }}</td>
+    </tr>
+    {% endfor %}
+  {% else %}
+    <tr>
+      <td colspan="7" class="no-data">No data available in table</td>
+    </tr>
+  {% endif %}
+</tbody>
+
+      <tfoot>
+  <tr>
+    <td colspan="4"><strong>Grand Total</strong></td>
+    
+    <td id="grandTotal">{{ "%.2f"|format(totals.grandTotal or 0) }}</td>
+    <td id="amountTotal">{{ "%.2f"|format(totals.amountTotal or 0) }}</td>
+    <td id="balanceTotal">{{ "%.2f"|format(totals.balanceTotal or 0) }}</td>
+  </tr>
+</tfoot>
+
+    </table>
+  </div>
+</div>
+
+
+{% endif %}
+
+{% if total_pages > 1 %}
+    <div class="pagination-container" style="justify-content: space-between;">
+        <div class="record-info">
+            Showing {{ start_index }} to {{ end_index }} of {{ "{:,}".format(total_records) }}
+        </div>
+        <div class="pagination-controls">
+            {% if page > 1 %}
+                <a href="{{ url_for('sale_inv_recovery_detail_date', page=page-1,
+                    dateFrom=date_from, dateTo=date_to,
+                    customers=customer,
+                    products=product,
+                    dateRange=date_range) }}" class="page-link">← Previous</a>
+            {% endif %}
+
+            <form method="get" action="{{ url_for('sale_inv_recovery_detail_date') }}" style="display:flex; align-items:center; gap:6px;">
+                <label for="goto-page-input" style="font-weight:600;color:#555;">Page</label>
+                <input type="number" id="goto-page-input" name="page" value="{{ page }}" min="1" max="{{ total_pages }}" style="width:60px; padding:4px 6px; border:1px solid #ccc; border-radius:4px;">
+                <span style="font-weight:600;color:#555;">of {{ total_pages }}</span>
+
+                {% if date_from %}
+                    <input type="hidden" name="dateFrom" value="{{ date_from }}">
+                {% endif %}
+                {% if date_to %}
+                    <input type="hidden" name="dateTo" value="{{ date_to }}">
+                {% endif %}
+                {% if customer %}
+                    <input type="hidden" name="customers" value="{{ customer }}">
+                {% endif %}
+                
+                {% if date_range %}
+                    <input type="hidden" name="dateRange" value="{{ date_range }}">
+                {% endif %}
+                {% if product %}
+                    <input type="hidden" name="products" value="{{ product }}">
+                {% endif %}
+
+
+            </form>
+
+            {% if page < total_pages %}
+    <a href="{{ url_for('sale_inv_recovery_detail_date', page=page+1,
+        dateFrom=date_from, dateTo=date_to,
+        customers=customer,
+        products=product,
+        dateRange=date_range) }}" class="page-link">Next →</a>
+{% endif %}
+        </div>
+    </div>
+
+{% endif %}
+
+
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="{{ url_for('static', filename='js/reports.js') }}"></script>
+
+  <script>
+$(document).ready(function() {
+    function toggleDateInputs() {
+        let selected = $("#dateRange").val();
+        if (selected === "selectDate") {
+            $("#dateFrom, #dateTo").prop("disabled", false);
+        } else {
+            $("#dateFrom, #dateTo").prop("disabled", true).val("");
+        }
+    }
+
+    // Run on page load
+    toggleDateInputs();
+
+    // Run when dropdown changes
+    $("#dateRange").change(function() {
+        toggleDateInputs();
+    });
+});
+</script>
+
+{% endblock %}

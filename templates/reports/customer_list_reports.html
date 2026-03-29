@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/reports.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+{% endblock %}
+
+{% block content %}
+<div class="receipt-section">
+    <h3>Customer List</h3>
+    <form action="{{ url_for('customer_list_reports') }}" method="POST">
+        <div class="form-row">
+            <!-- Status Select Bar -->
+            <div class="form-group">
+                <label for="statusOptions">Status:</label>
+                <select id="statusOptions" name="statusOptions" class="form-control">
+                    <option value="" {% if not selected_filters.statusOptions or selected_filters.statusOptions == 'All' %}selected{% endif %}>All</option>
+                    <option value="active" {% if selected_filters.statusOptions == 'Active' %}selected{% endif %}>Active</option>
+                    <option value="archive" {% if selected_filters.statusOptions == 'Archive' %}selected{% endif %}>Non-Active</option>
+                    <option value="deleted" {% if selected_filters.statusOptions == 'Deleted' %}selected{% endif %}>Black Listed</option>
+                    <option value="blocked" {% if selected_filters.statusOptions == 'Blocked' %}selected{% endif %}>Blocked</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn">Run Report</button>
+        </div>
+    </form>
+</div>
+
+<div class="report-section" id="reportSection" {% if not show_report %}style="display: none;"{% endif %}>
+    <div class="report-header">
+        <h3 id="reportHeading">Customer List</h3>
+        <div class="report-actions">
+            <button id="printReport" class="icon-button" title="Print Report" onclick="window.print();"><i class="fa-solid fa-print"></i></button>
+            <button id="downloadExcel" class="icon-button" title="Download Excel" onclick="exportToExcel();"><i class="fa-solid fa-file-excel"></i></button>
+        </div>
+    </div>
+    <div class="report-filters">
+        <p><strong>Status:</strong> <span id="selectedStatus">{{ selected_filters.statusOptions }}</span></p>
+    </div>
+    <div class="table-container">
+        <table class="styled-table">
+            <thead>
+                <tr>
+                    <th>Customer ID </th>
+                    <th>Party Old Code</th>
+                    <th>Name</th>
+                    <!--<th>Category Code</th>-->
+                    <th>Contact Number</th>
+                    <th>City</th>
+                    <th>Address</th>
+                    <th>Email</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if customers %}
+                    {% for customer in customers %}
+                        <tr>
+                            <td>{{ customer['Account Code'] }}</td>
+                            <td>{{ customer['Old Party Code']}}</td>
+                            <td>{{ customer['Name'] }}</td>
+                            <!--<td>{{ customer['Category Code'] }}</td>-->
+                            <td>{{ customer['Contact Number'] or 'N/A' }}</td>
+                            <td>{{ customer['City'] or 'N/A' }}</td>
+                            <td>{{ customer['Address'] or 'N/A' }}</td>
+                            <td>{{ customer['Email'] or 'N/A' }}</td>
+                        </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="7" class="no-data">No data available for the selected filters</td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if total_pages > 1 %}
+    <div class="pagination-container" style="justify-content: space-between;">
+        <div class="record-info">
+            Showing {{ start_index }} to {{ end_index }} of {{ "{:,}".format(total_records) }}
+        </div>
+        <div class="pagination-controls">
+            {% if page > 1 %}
+                <a href="{{ url_for('customer_list_reports', page=page-1, statusOptions=selected_filters.statusOptions.lower()) }}" class="page-link">← Previous</a>
+            {% endif %}
+
+            <form method="get" action="{{ url_for('customer_list_reports') }}" style="display:flex; align-items:center; gap:6px;">
+                <label for="goto-page-input" style="font-weight:600;color:#555;">Page</label>
+                <input type="number" id="goto-page-input" name="page" value="{{ page }}" min="1" max="{{ total_pages }}" style="width:60px; padding:4px 6px; border:1px solid #ccc; border-radius:4px;">
+                <span style="font-weight:600;color:#555;">of {{ total_pages }}</span>
+                {% if selected_filters.statusOptions and selected_filters.statusOptions != 'All' %}
+                    <input type="hidden" name="statusOptions" value="{{ selected_filters.statusOptions.lower() }}">
+                {% endif %}
+            </form>
+
+            {% if page < total_pages %}
+                <a href="{{ url_for('customer_list_reports', page=page+1, statusOptions=selected_filters.statusOptions.lower()) }}" class="page-link">Next →</a>
+            {% endif %}
+        </div>
+    </div>
+{% endif %}
+
+
+{% endblock %}
+
+{% block extra_js %}
+    <script src="{{ url_for('static', filename='js/reports.js') }}"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script>
+        function exportToExcel() {
+            const table = document.querySelector('.styled-table');
+            let csv = [];
+            for (let row of table.rows) {
+                let rowData = [];
+                for (let cell of row.cells) {
+                    rowData.push('"' + cell.innerText.replace(/"/g, '""') + '"');
+                }
+                csv.push(rowData.join(','));
+            }
+            const csvContent = csv.join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = 'Customer_List_Report.csv';
+            link.click();
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            {% if show_report %}
+                document.getElementById('reportSection').style.display = 'block';
+            {% endif %}
+        });
+    </script>
+{% endblock %}

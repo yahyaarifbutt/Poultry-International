@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/reports.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+{% endblock %}
+
+
+
+{% block content %}
+<style>
+.custom-report-fields {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding-left: 20px;
+    gap: 16px; /* increased from 6px to 16px for more vertical space */
+}
+
+.custom-report-fields p {
+    width: 100%;
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 6px;
+    font-size: 15px;
+    margin: 0; /* ensure no extra margin from browser default */
+}
+
+.custom-report-fields p strong {
+    min-width: 50px;
+    text-align: left;
+    display: inline-block;
+}
+
+.inline-fields {
+    width: 100%;
+    display: flex;
+    justify-content: flex-start;
+    align-items: flex-start;
+    gap: 25px;
+    margin-top: 10px;
+}
+
+.inline-fields p {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+}
+
+.inline-fields p strong {
+    display: inline-block;
+    min-width: 30px; /* Same width ensures alignment */
+    text-align: left;
+}
+
+
+.custom-report-fields span,
+.inline-fields span {
+    display: inline-block;
+    border-bottom: 1px solid #000;  /* underline */
+    min-width: 150px;               /* enough space for the text */
+    padding-bottom: 2px;
+}
+
+
+
+
+</style>
+
+
+
+
+<div class="receipt-section">
+    <h3>Journal Voucher Report</h3>
+
+
+
+
+    <form action="{{ url_for('journal_day_book_cash_acc') }}" method="POST">
+        <div class="form-row">
+
+                <!-- Voucher No Input -->
+<div class="form-group">
+   <div class="form-group">
+            <label for="voucherNo">Voucher From:</label>
+<select id="voucherNo" name="voucherNo" class="form-control select2" data-placeholder="Select a Voucher No" required>
+    <option value="" disabled selected>Select Voucher From</option>
+    {% for voucher in voucher_numbers %}
+    <option value="{{ voucher }}" {% if voucher == voucher_from %}selected{% endif %}>{{ voucher }}</option>
+    {% endfor %}
+</select>
+        </div>
+    </div>
+
+
+    <div class="form-group">
+   <div class="form-group">
+            <label for="voucherTo">Voucher To:</label>
+<select id="voucherTo" name="voucherTo" class="form-control select2" data-placeholder="Select a Voucher No" required>
+    <option value="" disabled selected>Select Voucher To</option>
+    {% for voucher in voucher_numbers %}
+    <option value="{{ voucher }}" {% if voucher == voucher_to %}selected{% endif %}>{{ voucher }}</option>
+    {% endfor %}
+</select>
+        </div>
+    </div>
+
+            
+
+            <!-- Date From Input -->
+            <div class="form-group">
+                <label for="dateFrom">Date From:</label>
+                <input type="date" id="dateFrom" name="dateFrom" class="form-control">
+            </div>
+
+            <!-- Date To Input -->
+            <div class="form-group">
+                <label for="dateTo">Date To:</label>
+                <input type="date" id="dateTo" name="dateTo" class="form-control">
+            </div>
+        </div>
+
+      
+
+        <div class="form-actions">
+            <button type="submit" class="btn">Run Report</button>
+        </div>
+    </form>
+</div>
+
+{% if report_data %}
+  {% for voucher_no, data in report_data.items() %}
+    <div class="report-section" style="page-break-after: always;">
+      
+      
+      <div class="report-header">
+        
+        <h3>Journal Voucher Report</h3>
+        {% if loop.first %}
+      <div class="report-actions">
+        <button id="printReport" class="icon-button" title="Print Report" onclick="window.print();">
+          <i class="fa-solid fa-print"></i>
+        </button>
+        <button id="downloadExcel" class="icon-button" title="Download Excel" onclick="exportToExcel();">
+          <i class="fa-solid fa-file-excel"></i>
+        </button>
+      </div>
+    {% endif %}
+      </div>
+
+      <div class="report-filters">
+        <div class="custom-report-fields">
+          <p><strong>V. No:</strong> <span>{{ voucher_no }}</span></p>
+          <p><strong>Pay by Cash/Cheque to:</strong> <span></span></p>
+          <p><strong>Rupees:</strong> <span>{{ data.in_words }}</span></p>
+          <p><strong>On Account Of:</strong> <span></span></p>
+
+          <div class="inline-fields">
+            <p><strong>Rs:</strong><span>{{ "{:,.2f}".format(data.total_debit or data.total_credit) }}</span></p>
+            <p><strong>Cheque No:</strong><span>{{ data.cheque_no }}</span></p>
+            <p><strong>Date:</strong><span>{{ data.cheque_date }}</span></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-container">
+        <table class="styled-table">
+          <thead>
+            <tr>
+              <th>A/C Code</th>
+              <th>Account Title</th>
+              <th>Description</th>
+              <th>Debit Amount</th>
+              <th>Credit Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for entry in data.entries %}
+              <tr>
+                <td></td>
+                <td>{{ entry.account }}</td>
+                <td>{{ entry.details }}</td>
+                <td>{{ "{:,.2f}".format(entry.debit) }}</td>
+                <td>{{ "{:,.2f}".format(entry.credit) }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="3" style="text-align: left;"><strong>Total</strong></td>
+              <td><strong>{{ "{:,.2f}".format(data.total_debit) }}</strong></td>
+              <td><strong>{{ "{:,.2f}".format(data.total_credit) }}</strong></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  {% endfor %}
+{% else %}
+  <div class="report-section">
+  <div class="table-container">
+    <table class="styled-table">
+      <thead>
+        <tr>
+          <th>A/C Code</th>
+          <th>Account Title</th>
+          <th>Description</th>
+          <th>Debit Amount</th>
+          <th>Credit Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td colspan="5" style="text-align: center; font-style: italic;">No data available.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endif %}
+
+
+  
+
+{% endblock %}
+
+{% block extra_js %}
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script src="{{ url_for('static', filename='js/reports.js') }}"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    
+{% endblock %}

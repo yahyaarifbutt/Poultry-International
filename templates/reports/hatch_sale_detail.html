@@ -1,0 +1,432 @@
+{% extends "base.html" %}
+{% block extra_css %}
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/reports.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+<style>
+    .party-name {
+    display: inline-block;
+    width: 235px; /* Adjust to your longest party name */
+    white-space: nowrap;
+    
+}
+
+/* Add space after each table footer */
+.styled-table tfoot {
+    margin-bottom: 60px; /* margin doesn't work directly on tfoot in some browsers */
+    padding-bottom: 20px;
+}
+
+.sale-summary-section {
+    margin-top: 15px;
+    margin-left: 15px;
+    width: 100%; /* instead of fixed 250px */
+    max-width: 500px; /* optional cap so it doesn’t stretch too far */
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 15px 20px; /* more breathing room */
+    background-color: #fff;
+    font-size: 16px; /* slightly larger text */
+}
+
+
+.sale-summary-section h4 {
+    margin: 0 0 12px;
+    font-size: 18px;
+    font-weight: bold;
+    text-align: left;
+    border-bottom: 2px solid #ddd;
+    padding-bottom: 6px;
+}
+
+
+.styled-table.small-summary td {
+    padding: 10px 12px;
+    text-align: left;
+    font-size: 15px;
+}
+
+.styled-table.small-summary tfoot td {
+    font-weight: bold;
+    border-top: 2px solid #000; /* darker for emphasis */
+}
+
+
+.styled-table.small-summary tfoot td {
+    font-weight: bold;
+    border-top: 2px solid #ddd;
+}
+
+
+/* Only targets tfoot in Sale Detail Report table */
+.sale-detail-table tfoot td:first-child {
+    position: relative;
+    left: 440px; /* adjust until "Total" sits under Party Name */
+}
+
+@media print {
+    /* Quantity (column 12): small shift */
+    #grandTotalQuantity {
+        transform: translateX(15px);
+        display: inline-block;
+    }
+
+    /* Amount (column 14): needs more shift */
+    #grandTotalAmount {
+        transform: translateX(-25px);
+        display: inline-block;
+    }
+}
+
+
+
+
+
+
+
+
+</style>
+{% endblock %}
+{% block content %}
+<div class="receipt-section">
+    <h3>Hatch Sales Detail</h3>
+
+    <form action="{{ url_for('hatch_sale_detail') }}" method="POST">
+
+  <div class="form-row">
+
+          <div class="form-group">
+    <label for="hatchFrom">Hatch From:</label>
+    <select id="hatchFrom" name="hatchFrom" class="form-control select2" data-placeholder="Select Hatch From" required>
+        <option value="">-- Select Hatch No --</option>
+        {% for hatch in hatch_nos %}
+            <option value="{{ hatch.HatchNo }}" {% if hatch.HatchNo|string == hatch_from|string %}selected{% endif %}>{{ hatch.HatchNo }}</option>
+
+        {% endfor %}
+    </select>
+</div>
+
+<div class="form-group">
+    <label for="hatchTo">Hatch To:</label>
+    <select id="hatchTo" name="hatchTo" class="form-control select2" data-placeholder="Select Hatch To">
+        <option value="">-- Select Hatch No --</option>
+        {% for hatch in hatch_nos %}
+            <option value="{{ hatch.HatchNo }}" {% if hatch.HatchNo|string == hatch_to|string %}selected{% endif %}>{{ hatch.HatchNo }}</option>
+
+        {% endfor %}
+    </select>
+</div>
+
+            <div class="form-group">
+                <label for="dateRange">Date Range:</label>
+                <select id="dateRange" name="dateRange" class="form-control">
+                    <option value="na" {% if not request.form.get('dateRange') or request.form.get('dateRange') == 'na' %}selected{% endif %}>N/A</option>
+                    <option value="allDates" {% if request.form.get('dateRange') == 'allDates' %}selected{% endif %}>All Dates</option>
+                    <option value="today" {% if request.form.get('dateRange') == 'today' %}selected{% endif %}>Today</option>
+                    <option value="thisWeek" {% if request.form.get('dateRange') == 'thisWeek' %}selected{% endif %}>This Week</option>
+                    <option value="weekToDate" {% if request.form.get('dateRange') == 'weekToDate' %}selected{% endif %}>This Week-to-Date</option>
+                    <option value="thisMonth" {% if request.form.get('dateRange') == 'thisMonth' %}selected{% endif %}>This Month</option>
+                    <option value="monthToDate" {% if request.form.get('dateRange') == 'monthToDate' %}selected{% endif %}>Month-to-Date</option>
+                    <option value="thisYear" {% if request.form.get('dateRange') == 'thisYear' %}selected{% endif %}>This Year</option>
+                    <option value="yearToDate" {% if request.form.get('dateRange') == 'yearToDate' %}selected{% endif %}>Year-to-Date</option>
+                </select>
+            </div>
+
+            <!-- Date From Input -->
+            <div class="form-group">
+                <label for="dateFrom">Date From:</label>
+                <input type="date" id="dateFrom" name="dateFrom" class="form-control"
+       value="{{ date_from.strftime('%Y-%m-%d') if date_from else '' }}">
+            </div>
+
+            <!-- Date To Input -->
+            <div class="form-group">
+                <label for="dateTo">Date To:</label>
+                <input type="date" id="dateTo" name="dateTo" class="form-control"
+                value="{{ date_to.strftime('%Y-%m-%d') if date_to else '' }}">
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn">Run Report</button>
+        </div>
+    </form>
+</div>
+{% if hatch_report_data %}
+<div class="report-section" style="display: block;">
+    <div class="report-header">
+      <h3 id="reportHeading">Hatch Report</h3> 
+      <div class="report-actions">
+        <button id="printReport" class="icon-button" title="Print Report">
+            <i class="fa-solid fa-print"></i>
+        </button>
+        <button id="downloadExcel" class="icon-button" title="Download Excel">
+            <i class="fa-solid fa-file-excel"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="report-filters">
+        <p><strong>Date From:</strong> <span id="selectedDateFrom">{{ date_from if date_from else 'N/A' }}</span></p>
+        <p><strong>Date To:</strong> <span id="selectedDateTo">{{ date_to if date_to else 'N/A' }}</span></p>
+    </div>
+
+    <div class="table-container">
+    <table class="styled-table">
+        <thead>
+    <tr>
+        <th>Hatch No</th>
+        <th >Hatch Date</th>
+        <th>Eggs Set</th>
+        <th>Grade A</th>
+        <th>Grade S</th>
+        <th>Grade B</th>
+        <th>Avl Sale</th>
+        <th>2%</th>
+        <th>Cull</th>
+        <th>Total</th>
+        <th>HCH %</th>
+    </tr>
+</thead>
+
+        <tbody>
+    {% for row in hatch_report_data %}
+        {% set available = row[3] + row[4] + row[5] %}
+        {% set two_percent = (available * Decimal('0.02')).to_integral_value() %}
+        {% set total = available + two_percent + row[6] %}
+        {% set hch = (total / row[2] * 100) if row[2] else 0 %}
+        <tr>
+            <td>{{ row[0] }}</td>
+            <td class="date-cell">{{ row[1].strftime('%d-%m-%Y') }}</td>
+            <td class="eggSet">{{ row[2] }}</td>
+            <td class="gradeA">{{ row[3] }}</td>
+            <td class="gradeS">{{ row[5] }}</td>
+            <td class="gradeB">{{ row[4] }}</td>
+            <td class="available">{{ available }}</td>
+            <td class="twoPercent">{{ two_percent }}</td>
+            <td class="cull">{{ row[6] }}</td>
+            <td class="total">{{ total }}</td>
+            <td>{{ hch | round(2) }}%</td>
+        </tr>
+    {% else %}
+        <tr>
+            <td colspan="11" class="no-data">No data available in table</td>
+        </tr>
+    {% endfor %}
+</tbody>
+
+       <tfoot>
+<tr>
+    <td colspan="2"><strong>Total</strong></td>
+    <td id="eggSetTotal">0</td>
+    <td id="gradeATotal">0</td>
+    <td id="gradeSTotal">0</td>
+    <td id="gradeBTotal">0</td>
+    <td id="availableTotal">0</td>
+    <td id="twoPercentTotal">0</td>
+    <td id="cullTotal">0</td>
+    <td id="totalTotal">0</td>
+    <td id="hchTotal">0</td>
+</tr>
+</tfoot>
+
+
+    </table>
+</div>
+
+</div>
+{% endif %}
+
+{% if sales_data_by_hatch %}
+  <div class="report-section" style="display: block;">
+    <div class="report-header">
+      <h3 id="reportHeading">Sale Detail Report</h3> 
+    </div>
+
+    {% for hatch_no, sales_data in sales_data_by_hatch.items() %}
+    <div class="report-filters">
+        <p><strong>Hatch No:</strong> {{ hatch_no }}</p>
+    </div>
+
+    <div class="table-container">
+    <table class="styled-table sale-detail-table">
+        <thead>
+            <tr>
+                <th>Sale Date</th>
+                <th>D.C. No.</th>
+                <th>Party Name</th>
+                <th>Grade</th>
+                <th>Quantity</th>
+                <th>Rate</th>
+                <th>Amount</th>
+                <th>S/Man</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in sales_data %}
+            <tr>
+                <td class="date-cell">{{ row.SaleDate.strftime('%d-%m-%Y') }}</td>
+
+                <td>{{ row.DeliveryChallanNo }}</td>
+                <td>
+                    <span class="party-name">{{ row.PartnerName }}</span>
+                    <span class="party-code">{{ row.PartyOldCode }}</span>
+                </td>
+                <td>{{ row.Grade }}</td>
+                <td class="quantity">{{ row.Quantity | int }}</td>
+
+                <td>{{ row.Rate }}</td>
+                <td class="amount">{{ row.Amount }}</td>
+                <td>{{ row.SalesMan }}</td>
+
+            </tr>
+            {% else %}
+                <tr>
+                    <td colspan="8" class="no-data">No data available in table</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr>
+                <td colspan="3"><strong>Total:</strong></td>
+                <td></td>
+                <td>
+                    {{ (sales_data | sum(attribute='Quantity')) | int }}
+                </td>
+                <td></td>
+                <td>
+                    {{ sales_data | sum(attribute='Amount') | round(2) }}
+                </td>
+            </tr>
+        </tfoot>
+    </table>
+    </div>
+    {% endfor %}
+     <div class="table-container">
+    <table class="styled-table sale-detail-table grand-total-table">
+        <tfoot>
+            <tr>
+                <td colspan="2"><strong>Grand Total:</strong></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td id="grandTotalQuantity">0</td>
+                <td></td>
+                <td id="grandTotalAmount">0.00</td>
+            </tr>
+        </tfoot>
+    </table>
+</div>
+  </div>
+ 
+
+{% endif %}
+{% if sales_summary %}
+<div class="sale-summary-section">
+    <h4>Sale Summary</h4>
+    <table class="styled-table small-summary">
+        <tbody>
+            {% for salesman, qty in sales_summary.items() %}
+            <tr>
+                <td>{{ salesman }}</td>
+                <td class="summary-amount">{{ qty | int }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="2">No sales data</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr>
+                <td>Total</td>
+                <td id="summary-total">
+                    {{ (sales_summary.values() | sum) | int }}
+                </td>
+            </tr>
+        </tfoot>
+    </table>
+</div>
+{% endif %}
+
+
+
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="{{ url_for('static', filename='js/reports.js') }}"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // Existing hatch report total calculations
+    function sumColumn(className) {
+        let sum = 0;
+        document.querySelectorAll(`td.${className}`).forEach(cell => {
+            sum += parseFloat(cell.textContent) || 0;
+        });
+        return sum;
+    }
+
+    let eggSetTotal = sumColumn('eggSet');
+    let gradeATotal = sumColumn('gradeA');
+    let gradeSTotal = sumColumn('gradeS');
+    let gradeBTotal = sumColumn('gradeB');
+    let availableTotal = sumColumn('available');
+    let twoPercentTotal = Math.round(sumColumn('twoPercent'));
+    let cullTotal = sumColumn('cull');
+    let totalTotal = sumColumn('total');
+
+    document.getElementById('eggSetTotal').textContent = eggSetTotal;
+    document.getElementById('gradeATotal').textContent = gradeATotal;
+    document.getElementById('gradeSTotal').textContent = gradeSTotal;
+    document.getElementById('gradeBTotal').textContent = gradeBTotal;
+    document.getElementById('availableTotal').textContent = availableTotal;
+    document.getElementById('twoPercentTotal').textContent = twoPercentTotal;
+    document.getElementById('cullTotal').textContent = cullTotal;
+    document.getElementById('totalTotal').textContent = totalTotal;
+
+    let hchTotal = eggSetTotal && totalTotal
+        ? ((totalTotal / eggSetTotal) * 100).toFixed(2)
+        : 0;
+    document.getElementById('hchTotal').textContent = hchTotal + "%";
+
+    // Hatch sales summary totals
+    let totalQuantity = sumColumn('quantity');
+    let totalAmount = sumColumn('amount').toFixed(2);
+
+    document.getElementById('totalQuantity').textContent = totalQuantity;
+    document.getElementById('totalAmount').textContent = totalAmount;
+});
+
+// Grand Total for all Sale Detail tables
+let grandQuantity = 0;
+let grandAmount = 0;
+
+document.querySelectorAll('.sale-detail-table tbody .quantity').forEach(cell => {
+    grandQuantity += parseFloat(cell.textContent) || 0;
+});
+
+document.querySelectorAll('.sale-detail-table tbody .amount').forEach(cell => {
+    grandAmount += parseFloat(cell.textContent) || 0;
+});
+
+document.getElementById('grandTotalQuantity').textContent = grandQuantity;
+document.getElementById('grandTotalAmount').textContent = grandAmount.toFixed(2);
+
+</script>
+
+
+
+
+{% endblock %}        

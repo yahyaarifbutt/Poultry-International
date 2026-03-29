@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+
+{% block content %}
+    <div class="form-container">
+        <h2>Create Account Group</h2>
+        <form method="POST">
+            <div class="form-group">
+                <label for="AccountGroupName">Account Group Name:</label>
+                <input type="text" name="AccountGroupName" required>
+            </div>
+            <div class="form-group">
+                <label for="AccountType">Account Type:</label>
+                <select name="AccountType" required>
+                    <option value="Asset">Asset</option>
+                    <option value="Liability">Liability</option>
+                    <option value="Equity">Equity</option>
+                    <option value="Expense">Expense</option>
+                    <option value="Income">Income</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="FinancialStatement">Financial Statement:</label>
+                <select name="FinancialStatement" required>
+                    <option value="Balance Sheet">Balance Sheet</option>
+                    <option value="Income Statement">Income Statement</option>
+                </select>
+            </div>
+            <button type="submit">Submit</button>
+        </form>
+    </div>
+{% endblock %}

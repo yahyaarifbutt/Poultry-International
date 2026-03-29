@@ -1,0 +1,265 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/reports.css') }}">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+{% endblock %}
+
+{% block content %}
+<style>
+  .detail-container {
+    padding: 20px;
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    margin-bottom: 20px;
+  }
+
+  .detail-header h3 {
+    margin-bottom: 5px;
+    font-size: 20px;
+  }
+
+  .detail-info p {
+    margin: 2px 0;
+    font-size: 14px;
+  }
+
+  .back-button {
+    margin-top: 10px;
+  }
+
+  .detail-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+  }
+  .detail-table th,
+  .detail-table td {
+    padding: 8px;
+    border: 1px solid #ddd;
+    font-size: 14px;
+  }
+  .detail-table th {
+    background: #c78b2e;
+    color: #fff;
+    text-align: left;
+  }
+  .detail-table tbody tr:nth-child(even) {
+    background-color: #fdf9f4;
+  }
+  .detail-table td {
+    vertical-align: middle;
+  }
+  .detail-table td.right {
+    text-align: right;
+  }
+
+
+.icon-button {
+  background-color: transparent; /* No background */
+  border: none; /* No border */
+  padding: 5px; /* Reduce padding for compact look */
+  font-size: 22px; /* Adjust icon size */
+  cursor: pointer; /* Pointer on hover */
+}
+
+/* Print button - Pencil Color */
+#printReport i {
+  color: #c78b2e; /* Pencil color */
+}
+
+/* Excel button - Green */
+#downloadExcel i {
+  color: #1d6f42; /* Excel green */
+}
+
+
+</style>
+
+
+
+<div class="detail-container">
+  <div class="detail-header" style="display: flex; justify-content: space-between; align-items: center;">
+    <div>
+      <h3>Ledger Details for “{{ account_name }}”</h3>
+      <p><strong>Description:</strong> {{ account_desc }}</p>
+      <p><strong>Date Range:</strong> {{ date_from }} – {{ date_to }}</p>
+      <button class="btn back-button" onclick="window.history.back()">
+        ← Back to Trial Balance
+      </button>
+    </div>
+
+    <div class="report-actions" style="margin-top: 25px;">
+      <button id="printReport" class="icon-button" title="Print Report" onclick="printLedger();">
+  <i class="fa-solid fa-print"></i>
+</button>
+
+      <button id="downloadExcel" class="icon-button" title="Download Excel" onclick="exportToExcel();">
+        <i class="fa-solid fa-file-excel"></i>
+      </button>
+    </div>
+  </div>
+
+
+  <table class="detail-table">
+    <thead>
+      <tr>
+        <th style="width: 15%;">Date</th>
+        <th style="width: 15%;">Voucher Date</th>
+        <th>Description</th>
+        <th style="width: 12%;" class="right">Debit</th>
+        <th style="width: 12%;" class="right">Credit</th>
+        <th style="width: 14%;" class="right">Running Balance</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% if ledger_entries %}
+        {% for entry in ledger_entries %}
+          <tr>
+            <td>{{ entry.date }}</td>
+            <td>{{ entry.voucher_date }}</td>
+            <td>{{ entry.description }}</td>
+            <td class="right">
+              {{ "{:,.2f}".format(entry.dr) if entry.dr else "" }}
+            </td>
+            <td class="right">
+              {{ "{:,.2f}".format(entry.cr) if entry.cr else "" }}
+            </td>
+            <td class="right">
+              {{ "{:,.2f}".format(entry.running_balance) }}
+            </td>
+          </tr>
+        {% endfor %}
+      {% else %}
+        <tr>
+          <td colspan="6" style="text-align:center; padding:20px;">
+            No ledger entries found in this date range.
+          </td>
+        </tr>
+      {% endif %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+function printLedger() {
+  const headerLeft = document.querySelector('.detail-header > div:first-child').cloneNode(true);
+
+  // Remove back button from cloned header
+  const backButton = headerLeft.querySelector('.back-button');
+  if (backButton) backButton.remove();
+
+  // Clone the table and apply styled-table class
+  const table = document.querySelector('.detail-table').cloneNode(true);
+  table.classList.remove('detail-table');
+  table.classList.add('styled-table');
+
+  const printWindow = window.open('', '', 'height=800,width=1000');
+  printWindow.document.write(`
+    <html>
+      <head>
+        <title>Ledger Print</title>
+        <style>
+          body {
+            font-family: Arial, sans-serif;
+            font-size: 18px;
+            color: #333;
+            margin: 0;
+            padding: 0;
+          }
+
+          .report-section {
+            background-color: #ffffff;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            margin: 30px auto;
+            max-width: 1200px;
+          }
+
+          .report-section h3 {
+            margin-bottom: 25px;
+            text-align: center;
+            font-size: 28px;
+          }
+
+          .styled-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 18px;
+            text-align: center;
+            border: 1px solid #ddd;
+            margin-top: 30px;
+          }
+
+          .styled-table th {
+            background-color: white;
+            color: black;
+            padding: 16px;
+            font-weight: bold;
+            border-bottom: 2px solid #ddd;
+            font-size: 18px;
+          }
+
+          .styled-table td {
+            padding: 14px;
+            border-bottom: 1px solid #ddd;
+            color: #333;
+            font-size: 17px;
+          }
+
+          .styled-table tbody tr:hover {
+            background-color: #f8f8f8;
+          }
+
+          .styled-table tfoot tr {
+            background-color: #f9f9f9;
+            font-weight: bold;
+          }
+
+          .styled-table tfoot td {
+            border-top: 2px solid #ddd;
+            padding: 14px;
+          }
+
+          .right {
+            text-align: right;
+          }
+
+          p {
+            margin: 6px 0;
+            font-size: 16px;
+          }
+
+          @page {
+            size: landscape;
+            margin: 1cm;
+          }
+        </style>
+      </head>
+      <body>
+        <div class="report-section">
+          ${headerLeft.outerHTML}
+          ${table.outerHTML}
+        </div>
+      </body>
+    </html>
+  `);
+
+  printWindow.document.close();
+  printWindow.focus();
+  printWindow.print();
+  printWindow.close();
+}
+</script>
+
+
+
+
+
+{% endblock %}

@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+{% block content %}
+{% set view_mode = view_mode if view_mode is defined else False %}
+
+<style>
+.add-farm-section {
+    background-color: #ffffff;
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+    margin: 30px auto;
+    max-width: 600px;
+}
+
+.add-farm-section h3 {
+    font-size: 24px;
+    font-weight: bold;
+    text-align: center;
+    margin-bottom: 20px;
+    color: #333;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 15px;
+}
+
+.form-group label {
+    font-weight: bold;
+    margin-bottom: 5px;
+    color: #555;
+}
+
+.form-group input,
+.form-group select {
+    padding: 10px;
+    font-size: 15px;
+    border: 2px solid #c78b2e;
+    border-radius: 8px;
+    outline: none;
+    transition: all 0.3s ease-in-out;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+    border-color: #9a1f27;
+    box-shadow: 0 0 8px rgba(154, 31, 39, 0.3);
+}
+
+.form-row {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 15px;
+}
+
+.form-row .form-group {
+    flex: 1;
+}
+
+.btn-submit {
+    background-color: #c78b2e;
+    color: white;
+    padding: 12px;
+    font-size: 16px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    width: 100%;
+    text-align: center;
+    font-weight: bold;
+    transition: background 0.3s ease;
+    margin-top: 10px;
+}
+
+.btn-submit:hover {
+    background-color: #e0a848;
+}
+</style>
+
+<div class="add-farm-section">
+    <h3>{% if view_mode %}View Bank{% else %}Add New Bank{% endif %}</h3>
+
+    <form action="{{ url_for('edit_bank', bank_id=bank.BankID) if bank else url_for('add_bank') }}" method="POST">
+
+
+        <!-- Row 1: Bank Name / City -->
+        <div class="form-row">
+            <div class="form-group">
+                <label for="BankName">Bank Name</label>
+                <input type="text" name="BankName" id="BankName" 
+                       value="{{ bank.BankName if bank else '' }}" 
+                       {% if view_mode %}readonly{% endif %} required>
+            </div>
+            <div class="form-group">
+                <label for="CityID">City</label>
+                <select name="CityID" id="CityID" {% if view_mode %}disabled{% endif %}>
+                    <option value="">Select City</option>
+                    {% for id, name in cities %}
+                        <option value="{{ id }}" 
+                            {% if bank and bank.CityID == id %}selected{% endif %}>
+                            {{ name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <!-- Row 2: Location / Bank Account No -->
+        <div class="form-row">
+            <div class="form-group">
+                <label for="LocationID">Location</label>
+                <select name="LocationID" id="LocationID" {% if view_mode %}disabled{% endif %}>
+                    <option value="">Select Location</option>
+                    {% for id, name in locations %}
+                        <option value="{{ id }}"
+                            {% if bank and bank.LocationID == id %}selected{% endif %}>
+                            {{ name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="BankAccountNo">Bank Account No</label>
+                <input type="text" name="BankAccountNo" id="BankAccountNo" 
+                       value="{{ bank.BankAccountNo if bank else '' }}" 
+                       {% if view_mode %}readonly{% endif %}>
+            </div>
+        </div>
+
+        <!-- Row 3: Branch Name / Current Balance -->
+        <div class="form-row">
+            <div class="form-group">
+                <label for="BranchName">Branch Name</label>
+                <input type="text" name="BranchName" id="BranchName" 
+                       value="{{ bank.BranchName if bank else '' }}" 
+                       {% if view_mode %}readonly{% endif %}>
+            </div>
+            <div class="form-group">
+                <label for="CurrentBalance">Current Balance</label>
+                <input type="number" name="CurrentBalance" id="CurrentBalance"
+       step="any" min="-100000000000"
+       value="{{ bank.CurrentBalance if bank else '' }}"
+       {% if view_mode %}readonly{% endif %}>
+
+            </div>
+        </div>
+
+        {% if not view_mode %}
+        <button type="submit" class="btn-submit">Add Bank</button>
+        {% endif %}
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,258 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/reports.css') }}">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+<style>
+    .receipt-section {
+        padding: 20px;
+        background: #fff;
+        border-radius: 10px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        margin-bottom: 20px;
+    }
+
+    .form-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 15px;
+        align-items: flex-end;
+    }
+
+    .form-group {
+        flex: 1;
+        min-width: 150px;
+    }
+
+    .form-control {
+        width: 100%;
+        padding: 8px;
+        border: 1px solid #c78b2e;
+        border-radius: 6px;
+        font-size: 14px;
+    }
+
+    .table-container {
+        overflow-x: auto;
+    }
+
+    .styled-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 10px;
+    }
+
+    .styled-table th,
+    .styled-table td {
+        padding: 8px;
+        border: 1px solid #ddd;
+        text-align: left;
+    }
+
+    .styled-table th {
+        background: #c78b2e;
+        color: #fff;
+    }
+
+    .styled-table td {
+        vertical-align: top;
+        font-family: 'Segoe UI', sans-serif;
+        transition: background 0.2s;
+    }
+
+    .styled-table tbody tr:nth-child(even) {
+        background-color: #fdf9f4;
+    }
+
+    .styled-table td:first-child {
+        white-space: nowrap;
+    }
+
+    .report-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+    }
+
+    .report-actions .icon-button {
+        background: none;
+        border: none;
+        cursor: pointer;
+        font-size: 18px;
+        margin-left: 10px;
+    }
+
+    .report-filters p {
+        margin: 4px 0;
+    }
+
+    .account-row:hover {
+        background-color: #fff6e8;
+    }
+
+    .clickable-row {
+        cursor: pointer;
+    }
+
+    .account-dot {
+        color: #c78b2e;
+        font-weight: bold;
+        margin-right: 5px;
+    }
+
+    .level-0 {
+        font-weight: 700;
+        background-color: #f8e9d2;
+        font-size: 15px;
+        border-top: 2px solid #c78b2e;
+    }
+
+    .level-1 {
+        font-weight: 600;
+        font-size: 14px;
+    }
+
+    .level-2 {
+        font-weight: 500;
+        font-size: 13.5px;
+    }
+
+    .level-3, .level-4 {
+        font-weight: 400;
+        font-size: 13px;
+    }
+
+    .no-data-message {
+        text-align: center;
+        padding: 40px;
+        font-size: 16px;
+        color: #555;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="receipt-section">
+    <h3>Trial Balance Report</h3>
+    <form id="reportForm" action="{{ url_for('trial_balance_report') }}" method="POST" class="form-row">
+        <div class="form-group">
+            <label for="dateFrom">Date From:</label>
+            <input type="date" id="dateFrom" name="dateFrom" value="{{ date_from }}" class="form-control">
+        </div>
+        <div class="form-group">
+            <label for="dateTo">Date To:</label>
+            <input type="date" id="dateTo" name="dateTo" value="{{ date_to }}" class="form-control">
+        </div>
+        <div class="form-group" style="flex: 0 0 auto;">
+            <button type="submit" class="btn" style="margin-top: 24px;">Run Report</button>
+        </div>
+    </form>
+</div>
+
+{% if report %}
+<div class="receipt-section" id="reportSection">
+    <div class="report-header">
+        <h3>Trial Balance</h3>
+        <div class="report-actions">
+            <button onclick="window.print()" class="icon-button" title="Print">
+                <i class="fa-solid fa-print"></i>
+            </button>
+            <button onclick="exportToExcel()" class="icon-button" title="Download Excel">
+                <i class="fa-solid fa-file-excel"></i>
+            </button>
+        </div>
+    </div>
+    <div class="report-filters">
+        <p><strong>Date From:</strong> {{ date_from }}</p>
+        <p><strong>Date To:</strong> {{ date_to }}</p>
+    </div>
+    <div class="table-container">
+        <table class="styled-table">
+            <thead>
+                <tr>
+                    <th>Description</th>
+                    <th>A/C Code</th>
+                    <th>Name</th>
+                    <th style="text-align:right;">Debit Balance</th>
+                    <th style="text-align:right;">Credit Balance</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in report %}
+                    <tr
+                        class="account-row level-{{ row.level }} clickable-row"
+                        data-account-id="{{ row.acct_code }}"
+                    >
+<td style="padding-left: {{ 10 + (row.level * 20) }}px;">
+    {% if row.description %}
+        {% if row.show_dot %}<span class="account-dot">•</span>{% endif %}
+        {{ row.description }}
+    {% endif %}
+</td>
+
+                        <td>{{ row.acct_code }}</td>
+                        <td>{{ row.extra_description }}</td>
+                        <td style="text-align:right;">{{ row.dr_balance }}</td>
+                        <td style="text-align:right;">{{ row.cr_balance }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr style="font-weight:bold; background:#f9f9f9;">
+                    <td colspan="3">Grand Total</td>
+                    <td style="text-align:right;">{{ total_dr }}</td>
+                    <td style="text-align:right;">{{ total_cr }}</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="receipt-section no-data-message">
+    <p>No transactions found for the selected date range.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function exportToExcel() {
+        const table = document.querySelector('.styled-table');
+        let csv = [];
+        for (let row of table.rows) {
+            let cols = [];
+            for (let cell of row.cells) {
+                cols.push('"' + cell.innerText.replace(/"/g,'""') + '"');
+            }
+            csv.push(cols.join(','));
+        }
+        let blob = new Blob([csv.join('\n')], { type: 'text/csv' });
+        let a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'trial_balance.csv';
+        a.click();
+    }
+
+    // Pass dateFrom and dateTo into JavaScript
+    const dateFrom = "{{ date_from }}";
+    const dateTo   = "{{ date_to }}";
+
+    function showDetails(accountId) {
+        window.location.href = `/reports/trial-balance-detail?account_id=${accountId}`
+                             + `&date_from=${dateFrom}&date_to=${dateTo}`;
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('.clickable-row').forEach(row => {
+            row.addEventListener('click', () => {
+                const acctId = row.getAttribute('data-account-id');
+                if (acctId) {
+                    showDetails(acctId);
+                }
+            });
+        });
+    });
+</script>
+{% endblock %}

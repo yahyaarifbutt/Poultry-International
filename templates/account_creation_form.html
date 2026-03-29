@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="form-container">
+  <h2>
+    {% if edit_mode %}
+      Edit Account
+    {% elif view_mode %}
+      View Account
+    {% else %}
+      Create Account
+    {% endif %}
+  </h2>
+
+  <form method="POST">
+    <!-- Account Name -->
+    <div class="form-group">
+      <label for="AccountName">Account Name:</label>
+      <input type="text" name="AccountName" id="AccountName"
+        value="{{ account_data[1] if account_data else '' }}"
+        {% if view_mode and not edit_mode %}readonly{% endif %}
+        required>
+    </div>
+
+    <!-- Account Group -->
+    <div class="form-group">
+      <label for="account-group">Account Group:</label>
+      <select name="AccountTypeID" id="account-group"
+        {% if view_mode and not edit_mode %}disabled{% endif %}
+        required>
+        <option value="" disabled {% if not account_data %}selected{% endif %}>— Select Group —</option>
+        {% for type_id, type_name in account_types %}
+          <option value="{{ type_id }}"
+            {% if account_data and account_data[2] == type_id %}selected{% endif %}>
+            {{ type_name }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <!-- Description -->
+    <div class="form-group">
+      <label for="Description">Description:</label>
+      <textarea name="Description" id="Description"
+        {% if view_mode and not edit_mode %}readonly{% endif %}>{{ account_data[3] if account_data else '' }}</textarea>
+    </div>
+
+    <!-- Parent Account -->
+    <div class="form-group">
+      <label for="ParentAccountID">Parent Account (optional):</label>
+      <select name="ParentAccountID" id="ParentAccountID"
+        {% if view_mode and not edit_mode %}disabled{% endif %}>
+        <option value="">None (Primary Account)</option>
+        {% for acct_id, acct_name, acct_type, acct_desc in parent_accounts %}
+          <option value="{{ acct_id }}"
+            {% if account_data and account_data[4] == acct_id %}selected{% endif %}
+            data-account-type="{{ acct_type }}"
+            data-description="{{ acct_desc }}">
+            {{ acct_name }} ({{ acct_type }})
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <!-- Parent Description (read-only) -->
+    <div class="form-group">
+      <label for="parentDescription">Parent Description:</label>
+      <input type="text" id="parentDescription" name="parentDescription"
+        value="{% if account_data and account_data[4] %}
+                  {% for acct_id, acct_name, acct_type, acct_desc in parent_accounts %}
+                    {% if acct_id == account_data[4] %}
+                      {{ acct_desc }}
+                    {% endif %}
+                  {% endfor %}
+                {% endif %}"
+        readonly>
+    </div>
+
+    {% if not view_mode or edit_mode %}
+      <button type="submit" class="btn">Submit</button>
+    {% endif %}
+  </form>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const parentSel = document.getElementById('ParentAccountID');
+  const descField = document.getElementById('parentDescription');
+
+  parentSel.addEventListener('change', () => {
+    descField.value = parentSel.selectedOptions[0].dataset.description || '';
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,316 @@
+{% extends 'base.html' %}
+{% block content %}
+{% set is_view_mode = view_mode if view_mode is defined else False %}
+<style>
+  /* Styled Add Product Page */
+  .add-product-section {
+      background-color: #ffffff;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+      margin: 30px auto;
+      max-width: 600px;
+  }
+  .add-product-section h3 {
+      font-size: 24px;
+      font-weight: bold;
+      text-align: center;
+      margin-bottom: 20px;
+      color: #333;
+  }
+  .form-group {
+      display: flex;
+      flex-direction: column;
+      margin-bottom: 15px;
+  }
+  .form-group label {
+      font-weight: bold;
+      margin-bottom: 5px;
+      color: #555;
+  }
+  .form-group input,
+  .form-group select {
+      padding: 10px;
+      font-size: 15px;
+      border: 2px solid #c78b2e;
+      border-radius: 8px;
+      outline: none;
+      transition: all 0.3s ease-in-out;
+  }
+  .form-group input:focus,
+  .form-group select:focus {
+      border-color: #9a1f27;
+      box-shadow: 0 0 8px rgba(154, 31, 39, 0.3);
+  }
+  .form-row { display: flex; gap: 15px; }
+  .form-row .form-group { flex: 1; }
+  .btn-submit {
+      background-color: #c78b2e;
+      color: white;
+      padding: 12px;
+      font-size: 16px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      width: 100%;
+      font-weight: bold;
+      transition: background 0.3s ease;
+      margin-top: 10px;
+  }
+  .btn-submit:hover { background-color: #e0a848; }
+
+  /* Modal Overlay */
+  .modal-overlay {
+    display: none; /* hidden by default */
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(2px);
+    z-index: 10000;
+  }
+
+  /* The Drawer Itself */
+  .modal-drawer {
+    display: none; /* hidden by default */
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 800px;
+    max-width: 95%;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 40px 30px;
+    background: #fff;
+    border: 1px solid #c78b2e;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    animation: zoomIn 0.3s ease-out;
+    z-index: 10001;
+  }
+  /* Modal Header */
+  .modal-header {
+    font-size: 24px;
+    font-weight: bold;
+    color: #9a1f27;
+    background: #fff;
+    margin-bottom: 25px;
+    text-align: center;
+  }
+
+  /* Modal Body Grid */
+  .modal-body {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 25px;
+    justify-content: space-between;
+  }
+
+  /* Each input-group in modal */
+  .modal-body .input-group {
+    flex: 1;
+    min-width: 45%;
+    display: flex;
+    flex-direction: column;
+  }
+  .modal-body .input-group label {
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 8px;
+  }
+  .modal-body .input-group input,
+  .modal-body .input-group select {
+    width: 100%;
+    padding: 12px;
+    font-size: 16px;
+    border: 1px solid #c78b2e;
+    border-radius: 8px;
+    transition: all 0.3s ease-in-out;
+  }
+  .modal-body .input-group input:focus,
+  .modal-body .input-group select:focus {
+    border-color: #9a1f27;
+    box-shadow: 0 0 10px rgba(154, 31, 39, 0.3);
+    outline: none;
+  }
+
+  /* Modal Footer Buttons */
+  .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 30px;
+    gap: 15px;
+  }
+  .modal-footer .btn {
+    background-color: #c78b2e;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 24px;
+    font-size: 16px;
+    cursor: pointer;
+    transition: background-color 0.3s ease, transform 0.2s ease;
+  }
+  .modal-footer .btn:hover {
+    background-color: #9a1f27;
+    transform: scale(1.05);
+  }
+
+  /* Close Button */
+  .close-btn {
+    position: absolute;
+    top: 15px;
+    right: 20px;
+    background: transparent;
+    border: none;
+    font-size: 30px;
+    color: #9a1f27;
+    cursor: pointer;
+    transition: color 0.3s ease;
+  }
+  .close-btn:hover {
+    color: #c78b2e;
+  }
+
+  .add-new-option {
+    color: red;
+  }
+  /* Animations */
+  @keyframes zoomIn {
+    0% {
+      transform: translate(-50%, -50%) scale(0.5);
+      opacity: 0;
+    }
+    100% {
+      transform: translate(-50%, -50%) scale(1);
+      opacity: 1;
+    }
+  }
+
+  @keyframes zoomOut {
+    0% {
+      transform: translate(-50%, -50%) scale(1);
+      opacity: 1;
+    }
+    100% {
+      transform: translate(-50%, -50%) scale(0.5);
+      opacity: 0;
+    }
+  }
+
+  .modal-drawer.show {
+    display: block;
+    animation: zoomIn 0.3s ease-out forwards;
+  }
+
+  .modal-drawer.hide {
+    animation: zoomOut 0.3s ease-in forwards;
+  }
+</style>
+
+<div class="add-product-section">
+  <h3>
+  {% if is_view_mode %}View Asset Details{% elif asset %}Edit Asset{% else %}Add New Asset{% endif %}
+</h3>
+
+  <form method="POST" action="{% if asset %}{{ url_for('edit_asset', asset_id=asset.AssetID) }}{% else %}{{ url_for('add_asset') }}{% endif %}">
+
+
+    <!-- Row 1: Asset Name + Asset Type -->
+    <div class="form-row">
+      <div class="form-group">
+        <label for="AssetName">Asset Name <span style="color: red">*</span></label>
+        <input type="text" name="AssetName" id="AssetName" required
+               value="{{ asset.AssetName if asset else '' }}"
+               {% if is_view_mode %}disabled{% endif %}>
+      </div>
+      <div class="form-group">
+        <label for="AssetTypeID">Asset Type <span style="color: red">*</span></label>
+        <select name="AssetTypeID" id="AssetTypeID" required {% if is_view_mode %}disabled{% endif %}>
+          <option value="">-- Select Asset Type --</option>
+          {% for item in asset_types %}
+            <option value="{{ item.ParameterID }}"
+              {% if asset and asset.AssetTypeID == item.ParameterID %}selected{% endif %}>
+              {{ item.ParameterName }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <!-- Row 2: City + Purchase Date -->
+    <div class="form-row">
+      <div class="form-group">
+        <label for="CityID">City</label>
+        <select name="CityID" id="CityID" {% if is_view_mode %}disabled{% endif %}>
+          <option value="">-- Select City --</option>
+          {% for city in cities %}
+            <option value="{{ city.ParameterID }}"
+              {% if asset and asset.CityID == city.ParameterID %}selected{% endif %}>
+              {{ city.ParameterName }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="PurchaseDate">Purchase Date</label>
+        <input type="date" name="PurchaseDate" id="PurchaseDate"
+               value="{{ asset.PurchaseDate if asset and asset.PurchaseDate else '' }}"
+               {% if is_view_mode %}disabled{% endif %}>
+      </div>
+    </div>
+
+    <!-- Row 3: Purchase Value + Depreciation Rate -->
+    <div class="form-row">
+      <div class="form-group">
+        <label for="PurchaseValue">Purchase Value</label>
+        <input type="number" name="PurchaseValue" id="PurchaseValue"
+               value="{{ asset.PurchaseValue if asset else '' }}"
+               {% if is_view_mode %}disabled{% endif %}>
+      </div>
+      <div class="form-group">
+        <label for="DepreciationRate">Depreciation Rate (%)</label>
+        <input type="number" name="DepreciationRate" id="DepreciationRate"
+               value="{{ asset.DepreciationRate if asset else '' }}"
+               {% if is_view_mode %}disabled{% endif %}>
+      </div>
+    </div>
+
+    <!-- Row 4: Current Value + Vicinity -->
+    <div class="form-row">
+      <div class="form-group">
+        <label for="CurrentValue">Current Value</label>
+        <input type="number" name="CurrentValue" id="CurrentValue"
+               value="{{ asset.CurrentValue if asset else '' }}"
+               {% if is_view_mode %}disabled{% endif %}>
+      </div>
+      <div class="form-group">
+        <label for="VicinityID">Select Farm <span style="color: red">*</span></label>
+        <select name="VicinityID" id="VicinityID" required {% if is_view_mode %}disabled{% endif %}>
+          <option value="">-- Select Farm --</option>
+          {% for farm in farms %}
+            <option value="{{ farm.VicinityID }}"
+              {% if asset and asset.VicinityID == farm.VicinityID %}selected{% endif %}>
+              {{ farm.VicinityName }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <!-- Row 5: Description (Full Width) -->
+    <div class="form-group">
+      <label for="Description">Description</label>
+      <input type="text" name="Description" id="Description" maxlength="100"
+             value="{{ asset.Description if asset else '' }}"
+             {% if is_view_mode %}disabled{% endif %}>
+    </div>
+
+    {% if not is_view_mode %}
+      <button type="submit" class="btn-submit">Save Asset</button>
+    {% endif %}
+  </form>
+</div>
+
+
+{% endblock %}

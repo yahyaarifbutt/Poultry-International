@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="group-container">
+    <h2>Account Groups</h2>
+    <table class="styled-table">
+        <thead>
+            <tr>
+                <th>Account Group ID</th>
+                <th>Account Group Name</th>
+                <th>Group Type</th>
+                <th>Financial Statement</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for group in account_groups %}
+            <tr>
+                <td>{{ group[0] }}</td>
+                <td>{{ group[1] }}</td>
+                <td>{{ group[2] }}</td>
+                <td>{{ group[3] }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

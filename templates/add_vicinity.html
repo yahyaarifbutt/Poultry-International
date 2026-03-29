@@ -1,0 +1,170 @@
+{% extends 'base.html' %}
+
+{% block content %}
+{% set is_view_mode = view_mode if view_mode is defined else False %}
+<style>
+/* Styled Add Vicinity Page (same as add-farm) */
+.add-vicinity-section {
+    background-color: #ffffff;
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+    margin: 30px auto;
+    max-width: 600px;
+}
+
+.add-vicinity-section h3 {
+    font-size: 24px;
+    font-weight: bold;
+    text-align: center;
+    margin-bottom: 20px;
+    color: #333;
+}
+
+
+.add-farm-section {
+    background-color: #ffffff;
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+    margin: 30px auto;
+    max-width: 600px;
+}
+
+.add-farm-section h3 {
+    font-size: 24px;
+    font-weight: bold;
+    text-align: center;
+    margin-bottom: 20px;
+    color: #333;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 15px;
+}
+
+.form-group label {
+    font-weight: bold;
+    margin-bottom: 5px;
+    color: #555;
+}
+
+.form-group input,
+.form-group select {
+    padding: 10px;
+    font-size: 15px;
+    border: 2px solid #c78b2e;
+    border-radius: 8px;
+    outline: none;
+    transition: all 0.3s ease-in-out;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+    border-color: #9a1f27;
+    box-shadow: 0 0 8px rgba(154, 31, 39, 0.3);
+}
+
+.form-row {
+    display: flex;
+    gap: 15px;
+}
+
+.form-row .form-group {
+    flex: 1;
+}
+
+.btn-submit {
+    background-color: #c78b2e;
+    color: white;
+    padding: 12px;
+    font-size: 16px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    width: 100%;
+    text-align: center;
+    font-weight: bold;
+    transition: background 0.3s ease;
+    margin-top: 10px;
+}
+
+.btn-submit:hover {
+    background-color: #e0a848;
+}
+</style>
+
+
+<div class="add-vicinity-section">
+    <h3>
+        {% if is_view_mode %}View Vicinity Details
+        {% elif is_edit_mode %}Edit Vicinity
+        {% else %}Add New Vicinity
+        {% endif %}
+    </h3>
+
+    <form action="{% if is_edit_mode %}{{ url_for('edit_vicinity', vicinity_id=vicinity.VicinityID) }}{% else %}{{ url_for('add_vicinity') }}{% endif %}" method="POST">
+
+        <!-- Vicinity Name -->
+        <div class="form-group">
+            <label for="VicinityName">Vicinity Name</label>
+            <input type="text" name="VicinityName" id="VicinityName"
+                   value="{{ vicinity.VicinityName if vicinity else '' }}"
+                   {% if is_view_mode %}disabled{% endif %} required>
+        </div>
+
+        <!-- Vicinity Type -->
+<div class="form-group">
+    <label for="VicinityTypeID">Vicinity Type</label>
+    <select name="VicinityTypeID" id="VicinityTypeID" {% if is_view_mode %}disabled{% endif %} required>
+        <option value="">Select Vicinity Type</option>
+        {% for vt in vicinity_types %}
+        <option value="{{ vt.ParameterID }}"
+            {% if vicinity and vicinity.VicinityTypeID == vt.ParameterID %}selected{% endif %}>
+            {{ vt.ParameterName }}
+        </option>
+        {% endfor %}
+    </select>
+</div>
+
+<!-- City -->
+<div class="form-group">
+    <label for="CityID">City</label>
+    <select name="CityID" id="CityID" {% if is_view_mode %}disabled{% endif %} required>
+        <option value="">Select City</option>
+        {% for c in cities %}
+        <option value="{{ c.ParameterID }}"
+            {% if vicinity and vicinity.CityID == c.ParameterID %}selected{% endif %}>
+            {{ c.ParameterName }}
+        </option>
+        {% endfor %}
+    </select>
+</div>
+
+
+        <!-- Contact Info -->
+        <div class="form-row">
+            <div class="form-group">
+                <label for="ContactPersonName">Contact Person Name</label>
+                <input type="text" name="ContactPersonName" id="ContactPersonName"
+                       value="{{ vicinity.ContactPersonName if vicinity else '' }}"
+                       {% if is_view_mode %}disabled{% endif %}>
+            </div>
+            <div class="form-group">
+                <label for="ContactNumber">Contact Number</label>
+                <input type="text" name="ContactNumber" id="ContactNumber"
+                       value="{{ vicinity.ContactNumber if vicinity else '' }}"
+                       {% if is_view_mode %}disabled{% endif %}>
+            </div>
+        </div>
+
+        {% if not is_view_mode %}
+        <button type="submit" class="btn-submit">
+            {% if is_edit_mode %}Update Vicinity{% else %}Add Vicinity{% endif %}
+        </button>
+        {% endif %}
+    </form>
+</div>
+{% endblock %}

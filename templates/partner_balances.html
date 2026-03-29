@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h2>Customer Balances</h2>
+<table class="balance-table">
+    <thead>
+        <tr>
+            <th>Customer</th>
+            <th>Opening Balance</th>
+            <th>Total Sales</th>
+            <th>Total Payments</th>
+            <th>Current Balance</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for partner in balances %}
+        <tr>
+            <td>{{ partner[1] }}</td>
+            <td>{{ partner[2] | currency }}</td>
+            <td>{{ partner[3] | currency }}</td>
+            <td>{{ partner[4] | currency }}</td>
+            <td class="{{ 'positive' if partner[5] >= 0 else 'negative' }}">
+                {{ partner[5] | currency }}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

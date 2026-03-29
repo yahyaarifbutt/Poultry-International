@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/reports.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+{% endblock %}
+
+{% block content %}
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="flash-messages">
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }}">{{ message }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+
+<div class="receipt-section">
+    <h3>Hatch Sales Summary</h3>
+
+    <form action="{{ url_for('hatch_summary') }}" method="POST">
+
+  <div class="form-row">
+
+            <div class="form-group">
+                <label for="hatchNo">Hatch No:</label>
+                <select id="hatchNo" name="hatchNo" class="form-control select2" data-placeholder="Select a Hatch No" required>
+    <option value="">-- Select Hatch No --</option>
+    {% for hatch in hatch_nos %}
+        <option value="{{ hatch.HatcheryID }}" {% if hatch.HatcheryID|string == hatch_no|string %}selected{% endif %}>{{ hatch.HatchNo }}</option>
+    {% endfor %}
+</select>
+            </div>
+            <div class="form-group">
+                <label for="dateRange">Date Range:</label>
+                <select id="dateRange" name="dateRange" class="form-control">
+                    <option value="na" {% if not request.form.get('dateRange') or request.form.get('dateRange') == 'na' %}selected{% endif %}>N/A</option>
+                    <option value="allDates" {% if request.form.get('dateRange') == 'allDates' %}selected{% endif %}>All Dates</option>
+                    <option value="today" {% if request.form.get('dateRange') == 'today' %}selected{% endif %}>Today</option>
+                    <option value="thisWeek" {% if request.form.get('dateRange') == 'thisWeek' %}selected{% endif %}>This Week</option>
+                    <option value="weekToDate" {% if request.form.get('dateRange') == 'weekToDate' %}selected{% endif %}>This Week-to-Date</option>
+                    <option value="thisMonth" {% if request.form.get('dateRange') == 'thisMonth' %}selected{% endif %}>This Month</option>
+                    <option value="monthToDate" {% if request.form.get('dateRange') == 'monthToDate' %}selected{% endif %}>Month-to-Date</option>
+                    <option value="thisYear" {% if request.form.get('dateRange') == 'thisYear' %}selected{% endif %}>This Year</option>
+                    <option value="yearToDate" {% if request.form.get('dateRange') == 'yearToDate' %}selected{% endif %}>Year-to-Date</option>
+                </select>
+            </div>
+
+            <!-- Date From Input -->
+            <div class="form-group">
+                <label for="dateFrom">Date From:</label>
+                <input type="date" id="dateFrom" name="dateFrom" class="form-control" value="{{ date_from.strftime('%Y-%m-%d') if date_from else '' }}">
+            </div>
+
+            <!-- Date To Input -->
+            <div class="form-group">
+                <label for="dateTo">Date To:</label>
+                <input type="date" id="dateTo" name="dateTo" class="form-control" value="{{ date_to.strftime('%Y-%m-%d') if date_to else '' }}">
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn">Run Report</button>
+        </div>
+    </form>
+</div>
+<div class="report-section" id="reportSection" style="{{ 'display: block;' if sales_data else 'display: none;' }}">
+
+    <div class="report-header">
+      <h3 id="reportHeading">Hatch Sales Summary</h3> 
+      <div class="report-actions">
+        <button id="printReport" class="icon-button" title="Print Report">
+            <i class="fa-solid fa-print"></i>
+        </button>
+        <button id="downloadExcel" class="icon-button" title="Download Excel">
+            <i class="fa-solid fa-file-excel"></i>
+        </button>
+      </div>
+    </div>
+  
+    <div class="report-filters">
+    <p><strong>Hatch No:</strong> 
+        <span id="hatchNo">
+            {{ hatch_nos | selectattr("HatcheryID", "equalto", hatch_no|int) | map(attribute="HatchNo") | first }}
+        </span>
+    </p>
+    
+
+    <p><strong>Date From:</strong> 
+        <span id="selectedDateFrom">
+            {% if date_from %}{{ date_from }}{% else %}N/A{% endif %}
+        </span>
+    </p>
+
+    <p><strong>Date To:</strong> 
+        <span id="selectedDateTo">
+            {% if date_to %}{{ date_to }}{% else %}N/A{% endif %}
+        </span>
+    </p>
+    <p><strong>Date Range:</strong> 
+    <span id="selectedDateRange">
+        {% if request.form.get('dateRange') and request.form.get('dateRange') != 'na' %}
+            {{ request.form.get('dateRange') }}
+        {% else %}
+            N/A
+        {% endif %}
+    </span>
+</p>
+
+    
+</div>
+
+  
+    <div class="table-container">
+        <table class="styled-table">
+            <thead>
+                <tr>
+                    <th>Sales Date.</th>
+                    <th>D.C.No</th>
+                    <th>Customer Name</th>
+                    <th>Grade</th>
+                    <th>Rate/Unit</th>
+                    <th>Quantity</th>
+                    <th>Amount</th>
+                    
+                    
+                </tr>
+            </thead>
+           <tbody>
+    {% if sales_data %}
+        {% for row in sales_data %}
+        <tr>
+            <td>{{ row.SaleDate.strftime('%d-%m-%Y') }}</td>
+            <td>{{ row.DeliveryChallanNo }}</td>
+            <td>{{ row.PartnerName }}</td>
+            <td>{{ row.Grade }}</td>
+            <td>{{ row.Rate }}</td>
+            <td>{{ row.Quantity }}</td>
+            <td class="amount">{{ row.Amount }}</td>
+        </tr>
+        {% endfor %}
+    {% else %}
+        <tr>
+            <td colspan="7" class="no-data">No data available in table</td>
+        </tr>
+    {% endif %}
+</tbody>
+
+            <tfoot>
+    <tr>
+        <td colspan="5"><strong>Total</strong></td>
+        <td id="totalQuantity">0</td>
+        <td id="totalAmount">0.00</td>
+    </tr>
+</tfoot>
+
+        </table>
+    </div>
+  </div>
+  
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="{{ url_for('static', filename='js/reports.js') }}">
+        
+
+        document.addEventListener("DOMContentLoaded", function () {
+    const form = document.querySelector("form");
+    const reportSection = document.getElementById("reportSection");
+
+   
+});
+
+    document.addEventListener("DOMContentLoaded", function () {
+    const amounts = document.querySelectorAll(".amount");
+    let total = 0;
+
+    amounts.forEach(cell => {
+        total += parseFloat(cell.textContent) || 0;
+    });
+
+    document.getElementById("subTotal").textContent = total.toFixed(2);
+    document.getElementById("gstTotal").textContent = (total * 0.17).toFixed(2); // example GST 17%
+    document.getElementById("grandTotal").textContent = (total * 1.17).toFixed(2);
+    document.getElementById("balanceTotal").textContent = (total * 1.17).toFixed(2);
+});
+
+        
+    </script>
+
+<script>
+    document.getElementById("selectedDateFrom").textContent = "{{ date_from or '' }}";
+    document.getElementById("selectedDateTo").textContent = "{{ date_to or '' }}";
+
+    
+
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const amountCells = document.querySelectorAll(".amount");
+    const quantityCells = document.querySelectorAll("td:nth-child(6)"); // 6th column is Quantity
+
+    let totalAmount = 0;
+    let totalQuantity = 0;
+
+    amountCells.forEach(cell => {
+        totalAmount += parseFloat(cell.textContent) || 0;
+    });
+
+    quantityCells.forEach(cell => {
+        totalQuantity += parseFloat(cell.textContent) || 0;
+    });
+
+    document.getElementById("totalAmount").textContent = totalAmount.toFixed(2);
+    document.getElementById("totalQuantity").textContent = totalQuantity;
+});
+</script>
+
+
+    
+
+    
+{% endblock %}

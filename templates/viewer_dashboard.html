@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Viewer Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+    <nav>
+        <div class="container">
+            <a href="{{ url_for('dashboard') }}" class="logo">MyApp</a>
+            <ul>
+                <!-- Only the Dashboard option is available for viewers -->
+                <li><a href="{{ url_for('dashboard') }}">Dashboard</a></li>
+                
+                <!-- Logout button -->
+                <li>
+                    <form action="{{ url_for('logout') }}" method="POST" style="display:inline;">
+                        <button type="submit" class="logout-btn">Logout</button>
+                    </form>
+                </li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="dashboard-container">
+        <div class="dashboard-header">
+            <h3>Welcome, {{ username }}!</h3>
+            <div class="viewer-message">
+                <p>You're currently a viewer. Please ask an admin to assign you a role.</p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/reports.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+{% endblock %}
+
+{% block content %}
+
+<div class="receipt-section">
+    <h3>Parties Closing Balances</h3>
+
+    <form method="POST" action="/reports/party-closing">
+        <div class="form-row">
+
+            <div class="form-group">
+                <label for="dateFrom">From:</label>
+                <input type="date" id="dateFrom" name="dateFrom" value="{{ date_from or '' }}" required>
+            </div>
+
+            <div class="form-group">
+                <label for="dateTo">To:</label>
+                <input type="date" id="dateTo" name="dateTo" value="{{ date_to or '' }}" required>
+            </div>
+
+            <div class="form-group">
+                <label for="salesmanId">Salesman:</label>
+                <select name="salesmanId" id="salesmanId">
+                    <option value="all" {% if (selected_salesman_id or 'all') == 'all' %}selected{% endif %}>All Salesmen</option>
+                    {% for eid, ename, pos in salesmen %}
+                        <option value="{{ eid }}"
+                            {% if (selected_salesman_id|string) == (eid|string) %}selected{% endif %}>
+                            {{ ename }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="salesmanPosition">Position:</label>
+                <input type="text" id="salesmanPosition" value="{{ salesman_position or '' }}" readonly>
+            </div>
+
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn">Run Report</button>
+        </div>
+    </form>
+</div>
+
+{% if report_run %}
+<div class="report-section" id="reportSection">
+{% else %}
+<div class="report-section" id="reportSection" style="display: none;">
+{% endif %}
+
+    <div class="report-header">
+        <h3 id="reportHeading">Parties Closing Balances</h3>
+        <div class="report-actions">
+            <button id="printReport" class="icon-button" title="Print Report">
+                <i class="fa-solid fa-print"></i>
+            </button>
+            <button id="downloadExcel" class="icon-button" title="Download Excel">
+                <i class="fa-solid fa-file-excel"></i>
+            </button>
+        </div>
+    </div>
+
+    <div class="report-filters">
+        <p><strong>Date From:</strong> <span id="selectedDateFrom">{{ date_from }}</span></p>
+        <p><strong>Date To:</strong> <span id="selectedDateTo">{{ date_to }}</span></p>
+
+        {% if (selected_salesman_id or 'all') != 'all' %}
+            <p><strong>Salesman:</strong> {{ salesman_name }}</p>
+            <p><strong>Position:</strong> {{ salesman_position }}</p>
+        {% endif %}
+    </div>
+
+    <div class="table-container">
+        <table class="styled-table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Code</th>
+                    <th>Phone No.</th>
+                    <th>Opening Balance</th>
+                    <th>Debit Balance</th>
+                    <th>Credit Balance</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if data %}
+                    {% for row in data %}
+                        <tr>
+                            <td>{{ row.PartnerName }}</td>
+                            <td>{{ row.PartyOldCode }}</td>
+                            <td>{{ row.ContactNo }}</td>
+                            <td>{{ row.OpeningBalance }}</td>
+                            <td>{{ row.DebitBalance }}</td>
+                            <td>{{ row.CreditBalance }}</td>
+                        </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="6" class="no-data">No data available for selected dates</td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+    <script src="{{ url_for('static', filename='js/reports.js') }}"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <script>
+        // Auto-fill Position instantly when salesman changes
+        const salesmanPositions = {
+            {% for eid, ename, pos in salesmen %}
+                "{{ eid }}": "{{ (pos or '')|e }}",
+            {% endfor %}
+        };
+
+        const ddl = document.getElementById('salesmanId');
+        const posBox = document.getElementById('salesmanPosition');
+
+        if (ddl && posBox) {
+            ddl.addEventListener('change', () => {
+                const v = ddl.value;
+                posBox.value = (v === 'all') ? '' : (salesmanPositions[v] || '');
+            });
+        }
+    </script>
+{% endblock %}

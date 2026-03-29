@@ -1,0 +1,673 @@
+{% extends 'base.html' %}
+{% block title %}{% if view_mode %}View{% else %}Add{% endif %} Journal Voucher{% endblock %}
+{% block content %}
+<link href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.1.0-beta.1/css/select2.min.css" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css"/>
+
+<style>
+
+  /* Overall styling for the input bar container */
+.farm-input-container {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 20px; 
+    width: 300px; 
+    background-color: #fff; /* White background for a clean look */
+    border-radius: 10px;
+    border: 1px solid #ddd; 
+    padding: 12px 15px; 
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+/* Label styling */
+.farm-input-container label {
+    font-weight: 600;
+    font-size: 16px;
+    color: #4a4a4a; 
+    margin-bottom: 8px; 
+}
+
+/* Input field styling */
+.farm-input-container input {
+    width: 100%;
+    padding: 10px;
+    font-size: 16px;
+    border-radius: 8px;
+    border: 1px solid #c78b2e; /* Using your main color for border */
+    outline: none;
+    box-sizing: border-box; 
+    transition: all 0.3s ease-in-out; 
+}
+
+/* Input field on focus styling */
+.farm-input-container input:focus {
+    border-color: #9a1f27; 
+    box-shadow: 0 0 10px rgba(154, 31, 39, 0.3); 
+}
+
+/* Heading "Add Sales" styling */
+h3 {
+    margin-top: 30px; /* Space above heading */
+    margin-bottom: 20px; /* Space above heading */
+    font-size: 24px; /* Larger font size for prominence */
+    font-weight: bold;
+    color: #000000c4; /* Matching your secondary color */
+}
+
+
+/* Section Styling */
+.section {
+border: 1px solid #ddd;
+border-radius: 10px;
+margin-bottom: 20px;
+padding: 15px;
+background-color: #fdfdfd;
+box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+position: relative;
+overflow: hidden;
+transition: max-height 0.3s ease, padding 0.3s ease;
+max-height: 1000px; /* Default max height for open sections */
+}
+
+.section-content {
+max-height: 0;
+overflow: hidden;
+transition: max-height 0.3s ease, padding 0.3s ease;
+}
+
+.section.open .section-content {
+max-height: 1000px; /* Default max-height */
+padding-top: 15px;
+}
+
+
+.section.open .section-heading i {
+transform: rotate(180deg); /* Rotate icon when section is open */
+}
+
+.section-heading {
+font-size: 18px;
+font-weight: 600;
+color: #9a1f27;
+cursor: pointer;
+display: flex;
+justify-content: space-between;
+align-items: center;
+padding: 10px;
+background-color: #f8f8f8;
+border-radius: 10px;
+transition: background-color 0.3s ease;
+}
+
+.section-heading:hover {
+background-color: #f2e6da;
+}
+
+.section-heading i {
+transition: transform 0.3s ease;
+}
+
+
+.flex-container {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px; /* Space between columns */
+}
+
+.flex-container .section {
+  flex: 1;
+  max-width: 48%; /* Adjust the width of sections */
+  box-sizing: border-box;
+}
+
+
+/* Spacing between form groups */
+.form-group {
+margin-bottom: 15px; /* Add spacing between each bar */
+}
+
+/* Allow form groups to wrap to the next line */
+.form-row {
+display: grid;
+grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); /* Dynamic columns based on available space */
+gap: 15px; /* Add space between items */
+}
+
+/* Control the width of form groups */
+.form-group {
+margin-bottom: 0; /* Remove any extra vertical spacing within the grid */
+}
+
+
+
+
+
+/* Form Group Styling */
+.form-group label {
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 5px;
+    display: block;
+}
+
+.form-control {
+    border: 1px solid #c78b2e;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 14px;
+    transition: all 0.3s ease;
+}
+
+.form-control:focus {
+    border-color: #9a1f27;
+    box-shadow: 0 0 8px rgba(154, 31, 39, 0.3);
+    outline: none;
+}
+
+/* Buttons */
+.btn {
+    background-color: #9a1f27;
+    color: white;
+    padding: 10px 15px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: background-color 0.3s ease, transform 0.3s ease;
+}
+
+.btn:hover {
+    background-color: #7e1921;
+    transform: translateY(-2px);
+}
+
+/* Table Enhancements */
+.form-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 20px;
+    font-size: 14px;
+}
+
+.form-table th, .form-table td {
+    padding: 10px;
+    border: 1px solid #ddd;
+    text-align: center;
+}
+
+.form-table th {
+    background-color: #c78b2e;
+    font-weight: bold;
+}
+
+/* Slightly wider columns for Account Title and Description/Remarks */
+.form-table td:nth-child(2),
+.form-table th:nth-child(2),
+.form-table td:nth-child(3),
+.form-table th:nth-child(3) {
+    width: 22%;  /* Previously 25%, now more balanced */
+    min-width: 180px;
+}
+
+/* Narrower and equal widths for Debit, Credit, and Action */
+.form-table td:nth-child(4),
+.form-table th:nth-child(4),
+.form-table td:nth-child(5),
+.form-table th:nth-child(5),
+.form-table td:nth-child(6),
+.form-table th:nth-child(6) {
+    width: 8.5%;
+    min-width: 90px;
+    white-space: nowrap;
+}
+
+/* Very narrow width for the serial number column */
+.form-table td:nth-child(1),
+.form-table th:nth-child(1) {
+    width: 5%;
+    min-width: 50px;
+    text-align: center;
+}
+
+
+.form-table td select.form-control,
+.form-table td input.form-control {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+
+
+/* Input fields for readonly data (like subtotal and grand total) */
+.form-table td input[readonly] {
+    background-color: #f5f5f5;
+    color: #555;
+}
+
+/* Update Delete Button */
+.btn-delete {
+    background-color: transparent;
+    border: none;
+    cursor: pointer;
+    font-size: 16px;
+    color: #9a1f27;
+    transition: transform 0.3s, color 0.2s;
+}
+
+.btn-delete:hover {
+    color: #c00;
+    transform: scale(1.3);
+}
+
+.btn-delete i {
+    font-size: 18px;
+    vertical-align: middle;
+}
+
+
+/* Add Sale Button */
+.add-sale-button {
+    text-align: center;
+    margin-top: 15px;
+}
+
+.add-sale-button button {
+    background-color: #c78b2e;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-size: 14px;
+    cursor: pointer;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    transition: background-color 0.3s ease;
+}
+
+.add-sale-button button:hover {
+    background-color: #9a1f27;
+}
+
+/* Remove arrows from number input */
+input[type="number"].no-spinner {
+    -moz-appearance: textfield;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+input[type="number"].no-spinner::-webkit-inner-spin-button,
+input[type="number"].no-spinner::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.add-product-button {
+    background-color: #c78b2e;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-size: 14px;
+    cursor: pointer;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    transition: background-color 0.3s ease;
+}
+
+.add-product-button:hover {
+    background-color: #9a1f27;
+}
+
+.reset-button {
+    background-color: #c78b2e;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-size: 14px;
+    cursor: pointer;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    transition: background-color 0.3s ease;
+}
+
+.reset-button:hover {
+    background-color: #c78b2e;
+}
+
+/* Animation for section transition */
+@keyframes slideDown {
+    from {
+        max-height: 0;
+    }
+    to {
+        max-height: 600px;
+    }
+}
+
+@keyframes slideUp {
+    from {
+        max-height: 600px;
+    }
+    to {
+        max-height: 0;
+    }
+}
+
+/* Dropdown Button Styling */
+.dropdown {
+    display: inline-flex;
+    position: relative;
+}
+
+
+.main-button {
+    background-color: #c78b2e;
+    color: white;
+    border: none;
+    border-radius: 8px 0 0 8px; /* Rounded left side */
+    padding: 10px 20px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+}
+
+.dropdown-toggle {
+    background-color: #c78b2e;
+    color: white;
+    border: none;
+    border-radius: 0 8px 8px 0; /* Rounded right side */
+    padding: 10px;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+}
+
+.dropdown-toggle:hover, .main-button:hover {
+    background-color: #9a1f27;
+}
+
+/* Dropdown Menu */
+.dropdown-menu {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    min-width: 160px;
+    z-index: 1000;
+}
+
+.dropdown-item {
+    padding: 10px;
+    text-align: left;
+    width: 100%;
+    background: none;
+    border: none;
+    cursor: pointer;
+}
+
+.dropdown-item:hover {
+    background-color: #f0f0f0;
+}
+
+.add-new-option {
+    color: #ff5733;
+}
+.add-new-option:hover {
+    color: #ff5733 !important; /* Ensures the color remains the same on hover */
+}
+
+
+@keyframes zoomIn {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.8);
+    }
+    100% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+    }
+}
+  </style>
+<h3>Add New Bank Deposit</h3>
+
+<form id="bank-form" action="{{ url_for('add_bank_deposit') }}" method="POST">
+
+  <!-- Header -->
+  <div class="section open" id="header-section">
+    <div class="section-heading" onclick="toggle('header-section')">
+      <span>Bank Deposit Header</span>
+      <i class="fas fa-chevron-down"></i>
+    </div>
+
+    <div class="section-content">
+      <div class="form-row">
+
+        <div class="form-group">
+          <label for="TransactionDate">Deposit Date:</label>
+          <input type="date" id="TransactionDate" name="TransactionDate"
+                 class="form-control"
+                 value="{{ form_data.TransactionDate if form_data else today }}"
+                 required>
+        </div>
+
+        <div class="form-group">
+          <label for="BankID">Bank Name:</label>
+          <select id="BankID" name="BankID" class="form-control select2" required>
+            <option value="" disabled selected>Select Bank</option>
+            {% for id, name in banks %}
+              <option value="{{ id }}"
+                {% if form_data and form_data.BankID == id|string %}selected{% endif %}>
+                {{ name }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="AccountNo">Account No:</label>
+          <input type="text" id="AccountNo" name="AccountNo"
+                 class="form-control"
+                 value="{{ form_data.AccountNo if form_data else '' }}" readonly>
+        </div>
+
+        <div class="form-group">
+          <label for="BranchName">Branch Name:</label>
+          <input type="text" id="BranchName" name="BranchName"
+                 class="form-control"
+                 value="{{ form_data.BranchName if form_data else '' }}" readonly>
+        </div>
+
+        <div class="form-group">
+          <label for="City">City:</label>
+          <input type="text" id="City" name="City"
+                 class="form-control"
+                 value="{{ form_data.City if form_data else '' }}" readonly>
+        </div>
+
+        <div class="form-group">
+          <label for="CurrentBalance">Current Balance:</label>
+<input type="number" id="CurrentBalance" name="CurrentBalance"
+       class="form-control" min="0" step="0.01" inputmode="decimal"
+       value="{{ form_data.CurrentBalance if form_data else '' }}" readonly>
+
+        </div>
+
+      </div>
+    </div>
+  </div>
+<!-- Deposit Details -->
+<table class="form-table" id="depositTable">
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>Description</th>
+      <th>Deposit Amount</th>
+      <th>Action</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>1</td>
+      <td>
+        <input type="text" name="description[]" class="form-control" required>
+      </td>
+      <td>
+        <input type="number" name="deposit_amount[]" class="form-control no-spinner" min="0" step="0.01" required>
+      </td>
+      <td>
+        <button type="button" class="btn-delete" onclick="delDepositRow(this)">
+          <i class="fas fa-trash-alt"></i>
+        </button>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+
+<div class="form-actions">
+  <button type="button" class="btn" onclick="addDepositRow()">Add Row</button>
+  <button type="button" class="btn reset-button" onclick="resetDepositTable()">Reset</button>
+  <button type="submit" class="btn">Submit</button>
+</div>
+
+</form>
+
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+<script>
+  // === Section toggle ===
+  function toggle(id) {
+    document.getElementById(id).classList.toggle('open');
+  }
+
+  // === Select2 initialization ===
+  $(".select2").select2({
+    placeholder: function () {
+      return $(this).data("placeholder") || "Select an option";
+    },
+    allowClear: true,
+    width: "100%",
+  });
+
+  // === Bank details autofill ===
+  $(document).ready(function () {
+    $("#BankID").on("change", function () {
+      const bankId = $(this).val();
+      if (bankId) {
+        $.ajax({
+          url: `/bank/${bankId}/details`,
+          type: "GET",
+          success: function (data) {
+            if (data.error) {
+              alert(data.error);
+            } else {
+              $("#AccountNo").val(data.account_no ?? "");
+              $("#BranchName").val(data.branch_name ?? "");
+              $("#City").val(data.city ?? "");
+
+              // keep 0 instead of blanking it out
+              const cb = (data.current_balance ?? 0); // if null/undefined → 0; keeps 0
+              $("#CurrentBalance").val(cb);
+            }
+          },
+          error: function () {
+            alert("Error fetching bank details. Please try again.");
+          },
+        });
+      } else {
+        $("#AccountNo, #BranchName, #City, #CurrentBalance").val("");
+      }
+    });
+  });
+
+  // === Deposit Table Functions ===
+  function addDepositRow() {
+    const tbody = document.querySelector('#depositTable tbody');
+    const row   = tbody.rows[0];
+    const clone = row.cloneNode(true);
+
+    // clear values
+    clone.querySelectorAll('input').forEach(el => el.value = '');
+    clone.querySelector('select.payment-mode').selectedIndex = 0;
+
+    tbody.appendChild(clone);
+    updateDepositRowNumbers();
+
+    // ensure toggle applies
+    toggleBankFields(clone.querySelector('.payment-mode'));
+  }
+
+  function delDepositRow(btn) {
+    const tbody = document.querySelector('#depositTable tbody');
+    if (tbody.rows.length > 1) {
+      btn.closest('tr').remove();
+      updateDepositRowNumbers();
+
+      // refresh headers visibility
+      const anyBank = [...document.querySelectorAll(".payment-mode")]
+                       .some(sel => sel.value === "Bank");
+      toggleBankHeaders(anyBank);
+    } else {
+      alert("At least one row required.");
+    }
+  }
+
+  function resetDepositTable() {
+    const tbody = document.querySelector('#depositTable tbody');
+    while (tbody.rows.length > 1) {
+      tbody.deleteRow(-1);
+    }
+    tbody.rows[0].querySelectorAll('input').forEach(el => el.value = '');
+    tbody.rows[0].querySelector('select.payment-mode').selectedIndex = 0;
+
+    updateDepositRowNumbers();
+    toggleBankFields(tbody.rows[0].querySelector('.payment-mode'));
+  }
+
+  function updateDepositRowNumbers() {
+    document.querySelectorAll('#depositTable tbody tr')
+            .forEach((tr, i) => tr.cells[0].innerText = i + 1);
+  }
+
+  // === Bank-only columns toggle ===
+  function toggleBankHeaders(show) {
+    document.querySelectorAll("th.bank-only").forEach(th => {
+      th.style.display = show ? "table-cell" : "none";
+    });
+  }
+
+  function toggleBankFields(selectEl) {
+    const row = selectEl.closest("tr");
+    const isBank = selectEl.value === "Bank";
+
+    row.querySelectorAll(".bank-only").forEach(cell => {
+      cell.style.display = isBank ? "table-cell" : "none";
+    });
+
+    // If any row has Bank, show headers
+    const anyBank = [...document.querySelectorAll(".payment-mode")]
+                     .some(sel => sel.value === "Bank");
+    toggleBankHeaders(anyBank);
+  }
+
+  // === Init on page load ===
+  document.addEventListener("DOMContentLoaded", () => {
+    document.querySelectorAll(".payment-mode").forEach(selectEl => {
+      toggleBankFields(selectEl);
+    });
+  });
+</script>
+
+
+
+
+{% endblock %}

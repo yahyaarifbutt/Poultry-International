@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block content %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css"/>
+
+<style>
+    h2 {
+        font-size: 26px;
+        font-weight: bold;
+        color: #000000c4;
+        margin-top: 30px;
+        margin-bottom: 12px;
+    }
+
+    .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 25px;
+        justify-content: center;
+    }
+
+    .parameter {
+        background-color: #fff;
+        border-radius: 10px;
+        border: 1px solid #ddd;
+        padding: 20px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        transition: transform 0.3s ease;
+    }
+
+    .parameter:hover {
+        transform: translateY(-5px);
+    }
+
+    .parameter h3 {
+        font-size: 18px;
+        font-weight: 600;
+        color: #9a1f27;
+        margin-bottom: 10px;
+    }
+
+    label {
+        font-weight: 600;
+        color: #333;
+        margin-bottom: 10px;
+        margin-top: 8px;
+        display: block;
+    }
+
+    input {
+        width: 100%;
+        padding: 8px;
+        border-radius: 6px;
+        border: 1px solid #c78b2e;
+        font-size: 14px;
+        transition: all 0.3s ease;
+    }
+
+    textarea {
+        width: 100%;
+        padding: 12px;
+        border-radius: 6px;
+        border: 1px solid #c78b2e;
+        font-size: 14px;
+        transition: all 0.3s ease;
+        height: 80px;
+        resize: none;
+    }
+
+    input:focus, textarea:focus {
+        border-color: #9a1f27;
+        box-shadow: 0 0 8px rgba(154, 31, 39, 0.3);
+        outline: none;
+    }
+
+    .buttn {
+        background-color: #9a1f27;
+        color: white;
+        padding: 10px;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 14px;
+        transition: background-color 0.3s ease;
+        width: 100%;
+        margin-top: 10px;
+    }
+
+    .buttn:hover {
+        background-color: #7e1921;
+    }
+
+    .parameter-list {
+        margin-top: 30px;
+        padding: 20px;
+        border-radius: 10px;
+        background-color: #fdfdfd;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        text-align: center;
+    }
+
+    /* Flash message styles */
+    .flash-messages {
+        margin-bottom: 20px;
+    }
+    .flash-messages .success {
+        color: green;
+    }
+    .flash-messages .error {
+        color: red;
+    }
+</style>
+
+<div class="container">
+    <h2>Parameter Form</h2>
+    <!-- Flash Messages -->
+    <div class="flash-messages">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <p class="{{ category }}">{{ message }}</p>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+    <div class="grid">
+       {% for parameter in ["City", "Vicinity Type", "Job Title", "Attendance Status", "Location", "Account Type", "Asset Type", "Partner Type", "Status", "Product Type", "Product Category", "Unit Of Measure", "Item Type", "Mode Of Payment", "Tax Type", "Flock Type", "Product Egg Grade"] %}
+
+        <form class="parameter" method="POST" action="{{ url_for('parameter_management') }}">
+            <h3>{{ parameter }}</h3>
+            <label>{{ parameter }} Name:</label>
+            <input type="text" name="parameter_name" required>
+            <input type="hidden" name="parameter_category" value="{{ parameter }}">
+            <label>Description:</label>
+            <textarea name="description" required></textarea>
+            <button class="buttn" type="submit">Add {{ parameter }}</button>
+        </form>
+        {% endfor %}
+    </div>
+    
+</div>
+
+{% endblock %}

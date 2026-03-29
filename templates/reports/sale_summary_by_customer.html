@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+  <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/reports.css') }}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+{% endblock %}
+
+{% block content %}
+
+<div class="receipt-section">
+  <h3>Sale Summary (By Customer)</h3>
+  <form action="{{ url_for('sale_summary_by_customer') }}" method="POST">
+    <div class="form-row">
+      <!-- Customers Select Bar (Dynamic) -->
+      <div class="form-group">
+        <label for="customers">Customers:</label>
+          <select id="customers" name="customers" class="form-control select2" required data-placeholder="Select a customer">
+  {% if not request.form.get('customers') %}
+    <option value="" disabled selected>Select a customer</option>
+  {% endif %}
+  {% for c in customers %}
+    <option value="{{ c[0] }}" {% if request.form.get('customers') == c[0]|string %}selected{% endif %}>
+      {{ c[1] }}
+    </option>
+  {% endfor %}
+</select>
+
+
+      </div>
+      <!-- Date Range Select Bar -->
+      <div class="form-group">
+        <label for="dateRange">Date Range:</label>
+        <select id="dateRange" name="dateRange" class="form-control">
+          <option value="selectDate" {% if not request.form.get('dateRange') %}selected{% endif %}>Select Date Range</option>
+          <option value="allDates" {% if request.form.get('dateRange') == 'allDates' %}selected{% endif %}>All Dates</option>
+          <option value="today" {% if request.form.get('dateRange') == 'today' %}selected{% endif %}>Today</option>
+          <option value="thisWeek" {% if request.form.get('dateRange') == 'thisWeek' %}selected{% endif %}>This Week</option>
+          <option value="weekToDate" {% if request.form.get('dateRange') == 'weekToDate' %}selected{% endif %}>This Week-to-Date</option>
+          <option value="thisMonth" {% if request.form.get('dateRange') == 'thisMonth' %}selected{% endif %}>This Month</option>
+          <option value="monthToDate" {% if request.form.get('dateRange') == 'monthToDate' %}selected{% endif %}>Month-to-Date</option>
+          <option value="thisYear" {% if request.form.get('dateRange') == 'thisYear' %}selected{% endif %}>This Year</option>
+          <option value="yearToDate" {% if request.form.get('dateRange') == 'yearToDate' %}selected{% endif %}>Year-to-Date</option>
+        </select>
+      </div>
+      <!-- Date From Input -->
+      <div class="form-group">
+        <label for="dateFrom">Date From:</label>
+        <input type="date" id="dateFrom" name="dateFrom" class="form-control" value="{{ request.form.get('dateFrom', '') }}">
+      </div>
+      <!-- Date To Input -->
+      <div class="form-group">
+        <label for="dateTo">Date To:</label>
+        <input type="date" id="dateTo" name="dateTo" class="form-control" value="{{ request.form.get('dateTo', '') }}">
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn">Run Report</button>
+    </div>
+  </form>
+</div>
+
+{% if show_report %}
+<div class="report-section" id="reportSection">
+  <div class="report-header">
+    <h3 id="reportHeading">Sale Summary (By Customer)</h3>
+    <div class="report-actions">
+      <button id="printReport" class="icon-button" title="Print Report">
+        <i class="fa-solid fa-print"></i>
+      </button>
+      <button id="downloadExcel" class="icon-button" title="Download Excel">
+        <i class="fa-solid fa-file-excel"></i>
+      </button>
+    </div>
+  </div>
+  
+  <div class="report-filters">
+    <p><strong>Transaction Type:</strong> <span id="selectedTransactionType">All</span></p>
+    <p><strong>Date From:</strong> <span id="selectedDateFrom">{{ request.form.get('dateFrom', 'N/A') }}</span></p>
+    <p><strong>Date To:</strong> <span id="selectedDateTo">{{ request.form.get('dateTo', 'N/A') }}</span></p>
+    <p><strong>Customers:</strong> <span id="selectedCustomers">
+      {% if request.form.get('customers') %}
+        {% for c in customers %}
+          {% if request.form.get('customers') == c[0]|string %}
+            {{ c[1] }}
+          {% endif %}
+        {% endfor %}
+      {% else %}
+        All
+      {% endif %}
+    </span></p>
+  </div>
+  
+  <div class="table-container">
+    <table class="styled-table">
+      <thead>
+        <tr>
+          <th>A/C No.</th>
+          <th>Sub Total</th>
+          <th>GST</th>
+          <th>Total</th>
+          <th>Inv Balance</th>
+          <th>Retail Margin</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if report_data %}
+          {% for row in report_data %}
+          <tr>
+            <td>{{ row.AccountNo }}</td>
+            <td>{{ "%.2f"|format(row.SubTotal) }}</td>
+            <td>{{ "%.2f"|format(row.GST) }}</td>
+            <td>{{ "%.2f"|format(row.Total) }}</td>
+            <td>{{ "%.2f"|format(row.InvBalance) }}</td>
+            <td>{{ "%.2f"|format(row.RetailMargin) }}</td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="7" class="no-data">No data available</td>
+          </tr>
+        {% endif %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="1"><strong>Total</strong></td>
+          <td id="subTotal">{{ "%.2f"|format(totals.subTotal) }}</td>
+          <td id="gstTotal">{{ "%.2f"|format(totals.gstTotal) }}</td>
+          <td id="grandTotal">{{ "%.2f"|format(totals.total) }}</td>
+          <td id="balanceTotal">{{ "%.2f"|format(totals.invBalance) }}</td>
+          <td id="retailMarginTotal">{{ "%.2f"|format(totals.retailMargin) }}</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="{{ url_for('static', filename='js/reports.js') }}"></script>
+{% endblock %}

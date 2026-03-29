@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/reports.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+{% endblock %}
+
+{% block content %}
+<div class="receipt-section">
+    <h3>Supplier Statement (Invoice Detail)</h3>
+    <form action="{{ url_for('supplier_statement_bill_detail') }}" method="POST">
+        <div class="form-row">
+            <!-- Status Select Bar -->
+            <div class="form-group">
+                <label for="statusOptions">Status:</label>
+                <select id="statusOptions" name="statusOptions" class="form-control">
+                    <option value="" {% if not selected_filters.statusOptions or selected_filters.statusOptions == 'All' %}selected{% endif %}>All</option>
+                    <option value="active" {% if selected_filters.statusOptions == 'Active' %}selected{% endif %}>Active</option>
+                    <option value="archive" {% if selected_filters.statusOptions == 'Archive' %}selected{% endif %}>Non-Active</option>
+                    <option value="deleted" {% if selected_filters.statusOptions == 'Deleted' %}selected{% endif %}>Black Listed</option>
+                    <option value="blocked" {% if selected_filters.statusOptions == 'Blocked' %}selected{% endif %}>Blocked</option>
+                </select>
+            </div>
+
+            <!-- Suppliers Select Bar (Dynamic) -->
+            <div class="form-group">
+                <label for="customers">Supplier:</label>
+                <select id="customers" name="customers" class="form-control" required>
+                    <option value="" disabled {% if not selected_filters.customers or selected_filters.customers == 'All' %}selected{% endif %}>Select Supplier</option>
+                    {% for c in customers %}
+                        <option value="{{ c[0] }}" {% if selected_filters.customers == c[1] %}selected{% endif %}>{{ c[1] }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Date Range Select Bar -->
+            <div class="form-group">
+                <label for="dateRange">Date Range:</label>
+                <select id="dateRange" name="dateRange" class="form-control">
+                    <option value="selectDate" {% if selected_filters.dateRange == 'selectDate' %}selected{% endif %}>Select Date</option>
+                    <option value="allDates" {% if selected_filters.dateRange == 'allDates' %}selected{% endif %}>All Dates</option>
+                    <option value="today" {% if selected_filters.dateRange == 'today' %}selected{% endif %}>Today</option>
+                    <option value="thisWeek" {% if selected_filters.dateRange == 'thisWeek' %}selected{% endif %}>This Week</option>
+                    <option value="weekToDate" {% if selected_filters.dateRange == 'weekToDate' %}selected{% endif %}>This Week-to-Date</option>
+                    <option value="thisMonth" {% if selected_filters.dateRange == 'thisMonth' %}selected{% endif %}>This Month</option>
+                    <option value="monthToDate" {% if selected_filters.dateRange == 'monthToDate' %}selected{% endif %}>Month-to-Date</option>
+                    <option value="thisYear" {% if selected_filters.dateRange == 'thisYear' %}selected{% endif %}>This Year</option>
+                    <option value="yearToDate" {% if selected_filters.dateRange == 'yearToDate' %}selected{% endif %}>Year-to-Date</option>
+                </select>
+            </div>
+
+            <!-- Date From Input -->
+            <div class="form-group">
+                <label for="dateFrom">Date From:</label>
+                <input type="date" id="dateFrom" name="dateFrom" class="form-control" value="{{ selected_filters.dateFrom if selected_filters.dateFrom != 'N/A' else '' }}">
+            </div>
+
+            <!-- Date To Input -->
+            <div class="form-group">
+                <label for="dateTo">Date To:</label>
+                <input type="date" id="dateTo" name="dateTo" class="form-control" value="{{ selected_filters.dateTo if selected_filters.dateTo != 'N/A' else '' }}">
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn">Run Report</button>
+        </div>
+    </form>
+</div>
+
+<div class="report-section" id="reportSection" style="display: {% if show_report %}block{% else %}none{% endif %};">
+    <div class="report-header">
+        <h3 id="reportHeading">Supplier Statement (Invoice Detail)</h3>
+        <div class="report-actions">
+            <button id="printReport" class="icon-button" title="Print Report" onclick="window.print();"><i class="fa-solid fa-print"></i></button>
+            <button id="downloadExcel" class="icon-button" title="Download Excel" onclick="exportToExcel();"><i class="fa-solid fa-file-excel"></i></button>
+        </div>
+    </div>
+  
+    <div class="report-filters">
+        <p><strong>Status:</strong> <span id="selectedStatus">{{ selected_filters.statusOptions }}</span></p>
+        <p><strong>Supplier:</strong> <span id="selectedCustomers">{{ selected_filters.customers }}</span></p>
+        <p><strong>Date From:</strong> <span id="selectedDateFrom">{{ selected_filters.dateFrom }}</span></p>
+        <p><strong>Date To:</strong> <span id="selectedDateTo">{{ selected_filters.dateTo }}</span></p>
+    </div>
+  
+    <div class="table-container">
+        <table class="styled-table">
+            <thead>
+                <tr>
+                    <th>Bill No.</th>
+                    <th>Date</th>
+                    <th>Description</th>
+                    <th>Supplier</th>
+                    <th>Debit Amount</th>
+                    <th>Credit Amount</th>
+                    <th>Balance</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if report_data %}
+                    {% for row in report_data %}
+                        <tr>
+                            <td>{{ row['Inv No.'] }}</td>
+                            <td>{{ row['Date']|string|truncate(10, True, '') }}</td>
+                            <td>{{ row['Description'] }}</td>
+                            <td>{{ row['Customer'] }}</td>
+                            <td>{{ row['Debit Amount']|float|round(2) }}</td>
+                            <td>{{ row['Credit Amount']|float|round(2) }}</td>
+                            <td>{{ row['Balance']|float|round(2) }}</td>
+                        </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="7" class="no-data">No data available in table</td>
+                    </tr>
+                {% endif %}
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="4"><strong>Total</strong></td>
+                    <td>{{ totals['Debit Amount']|round(2) }}</td>
+                    <td>{{ totals['Credit Amount']|round(2) }}</td>
+                    <td>{{ totals['Balance']|round(2) }}</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="{{ url_for('static', filename='js/reports.js') }}"></script>
+    <script>
+        function exportToExcel() {
+            const table = document.querySelector('.styled-table');
+            let csv = [];
+            for (let row of table.rows) {
+                let rowData = [];
+                for (let cell of row.cells) {
+                    rowData.push('"' + cell.innerText.replace(/"/g, '""') + '"');
+                }
+                csv.push(rowData.join(','));
+            }
+            const csvContent = csv.join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = 'Supplier_Statement_Invoice_Detail.csv';
+            link.click();
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const statusSelect = document.getElementById('statusOptions');
+            const customerSelect = document.getElementById('customers');
+            const dateRangeSelect = document.getElementById('dateRange');
+            const dateFromInput = document.getElementById('dateFrom');
+            const dateToInput = document.getElementById('dateTo');
+
+            function toggleDateInputs() {
+                if (dateRangeSelect.value === 'selectDate') {
+                    dateFromInput.disabled = false;
+                    dateToInput.disabled = false;
+                    dateFromInput.required = true;
+                    dateToInput.required = true;
+                } else {
+                    dateFromInput.disabled = true;
+                    dateToInput.disabled = true;
+                    dateFromInput.required = false;
+                    dateToInput.required = false;
+                    dateFromInput.value = '';  // Clear the fields when disabled
+                    dateToInput.value = '';
+                }
+            }
+
+            // Initial state for date inputs
+            toggleDateInputs();
+
+            // Update date inputs when date range changes
+            dateRangeSelect.addEventListener('change', toggleDateInputs);
+
+            // Update supplier dropdown when status changes (requires form submission)
+            statusSelect.addEventListener('change', function() {
+                // Submit the form to refresh the supplier dropdown based on status
+                document.querySelector('form').submit();
+            });
+        });
+    </script>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/reports.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+{% endblock %}
+
+
+
+
+
+
+
+{% block content %}
+
+
+<div class="receipt-section">
+    <h3>User List</h3>
+
+    
+    <div class="table-container">
+        <table class="styled-table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Phone</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    
+                    
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td colspan="11" class="no-data">No data available in table</td>
+                </tr>
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="6"><strong>Total</strong></td>
+                    <td id="subTotal">0.00</td>
+                    <td id="gstTotal">0.00</td>
+                    <td id="grandTotal">0.00</td>
+                    <td></td>
+                    <td id="balanceTotal">0.00</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+  </div>
+  
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="{{ url_for('static', filename='js/reports.js') }}"></script>
+{% endblock %}

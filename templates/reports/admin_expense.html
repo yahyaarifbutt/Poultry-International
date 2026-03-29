@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+ <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<link rel="stylesheet" href="{{ url_for('static', filename='css/reports.css') }}">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+{% endblock %}
+
+{% block content %}
+<style>
+    /* Make table cells more readable */
+.styled-table th,
+.styled-table td {
+    padding: 10px 15px;   /* add space around text */
+    line-height: 1.5;     /* better vertical spacing */
+    vertical-align: middle;
+    white-space: nowrap;  /* keep date/amount on one line */
+}
+
+/* Allow description to wrap instead of squishing */
+.styled-table td:nth-child(3) {
+    white-space: normal;
+    word-break: break-word;
+    max-width: 300px;  /* limit column width */
+}
+
+</style>
+<div class="receipt-section">
+    <h3>Admin Expense</h3>
+
+    <form action="{{ url_for('admin_expense') }}" method="POST">
+        <div class="form-row">
+            <!-- Date Range Select Bar -->
+            <div class="form-group">
+                <label for="dateRange">Date Range:</label>
+                <select id="dateRange" name="dateRange" class="form-control">
+                    <option value="" disabled selected>Select Date Range</option>
+                    <option value="allDates">All Dates</option>
+                    <option value="today">Today</option>
+                    <option value="thisWeek">This Week</option>
+                    <option value="weekToDate">This Week-to-Date</option>
+                    <option value="thisMonth">This Month</option>
+                    <option value="monthToDate">Month-to-Date</option>
+                    <option value="thisYear">This Year</option>
+                    <option value="yearToDate">Year-to-Date</option>
+                </select>
+            </div>
+
+            <!-- Date From Input -->
+            <div class="form-group">
+                <label for="dateFrom">Date From:</label>
+                <input type="date" id="dateFrom" name="dateFrom" class="form-control" value="{{ selected_filters.dateFrom if selected_filters else '' }}">
+            </div>
+
+            <!-- Date To Input -->
+            <div class="form-group">
+                <label for="dateTo">Date To:</label>
+                <input type="date" id="dateTo" name="dateTo" class="form-control" value="{{ selected_filters.dateTo if selected_filters else '' }}">
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn">Run Report</button>
+        </div>
+    </form>
+</div>
+
+{% if show_report %}
+<div class="report-section" id="reportSection">
+    <div class="report-header">
+        <h3 id="reportHeading">Admin Expense</h3> 
+        <div class="report-actions">
+            <button id="printReport" class="icon-button" title="Print Report">
+                <i class="fa-solid fa-print"></i>
+            </button>
+            <button id="downloadExcel" class="icon-button" title="Download Excel">
+                <i class="fa-solid fa-file-excel"></i>
+            </button>
+        </div>
+    </div>
+  
+    <div class="report-filters">
+        <p><strong>Date From:</strong> <span id="selectedDateFrom">{{ selected_filters.dateFrom }}</span></p>
+        <p><strong>Date To:</strong> <span id="selectedDateTo">{{ selected_filters.dateTo }}</span></p>
+    </div>
+  
+    <div class="table-container">
+        <table class="styled-table">
+            <thead>
+    <tr>
+        <th>Voucher No</th>
+        <th>Date</th>
+        <th>Description</th>
+        <th>Quantity</th>   <!-- NEW COLUMN -->
+        <th>Amount</th>
+    </tr>
+</thead>
+
+           <tbody>
+    {% for row in report_data %}
+    <tr>
+        <td>{{ row.VoucherNo }}</td>
+        <td class="date-cell">{{ row.Date.strftime('%d-%m-%Y') if row.Date else '' }}</td>
+        <td>{{ row.Description }}</td>
+        <td>{{ row.Quantity }}</td>   <!-- NEW COLUMN -->
+        <td>{{ "%.2f"|format(row.Amount) }}</td>
+    </tr>
+    {% endfor %}
+</tbody>
+
+            <tfoot>
+    <tr>
+        <td colspan="4" class="text-right"><strong>Totals:</strong></td>
+        <td><strong>{{ "%.2f"|format(totals.Amount) }}</strong></td>
+    </tr>
+</tfoot>
+
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="{{ url_for('static', filename='js/reports.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,248 @@
+{% extends 'base.html' %}
+{% block title %}Journal Vouchers{% endblock %}
+
+{% block content %}
+<style>
+.form-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  background: #fff;
+  width: max-content;
+}
+.form-table thead { background:#c78b2e; color:#fff; font-size:14px; text-transform:uppercase; font-weight:700; }
+.form-table thead th { padding:12px; }
+.form-table tbody tr { transition:.2s }
+.form-table tbody tr:nth-child(even){ background:#f9f9f9 }
+.form-table tbody tr:hover{ background:rgba(199,139,46,.1); cursor:pointer }
+.form-table td {
+  padding:12px;
+  font-size:14px;
+  white-space:nowrap;
+}
+
+.text-right { text-align:right; font-weight:600; }
+.text-center { text-align:center; }
+
+
+
+
+.party-type {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #856404;
+  text-transform: uppercase;
+  margin-bottom: 3px;
+}
+
+.party-name {
+  font-weight: 600;
+  color: #333;
+  word-break: break-word;
+}
+
+.party-cell {
+  white-space: nowrap;
+  font-weight: 600;
+  min-width: 250px;
+}
+
+
+.table-container {
+  overflow-x: auto;
+}
+
+.form-table {
+  width: max-content;
+  min-width: 100%;
+}
+
+
+.status-badge {
+  padding:6px 12px;
+  border-radius:20px;
+  font-size:13px;
+  font-weight:600;
+  text-transform:uppercase;
+  display:inline-block;
+  box-shadow:0 2px 4px rgba(0,0,0,.1);
+}
+
+/* JV Status Styles */
+.status-badge.post {
+  background:#d4edda;
+  color:#155724;
+}
+
+.status-badge.hold {
+  background:#fff3cd;
+  color:#856404;
+}
+
+
+.status-badge.completed { background:#d4edda; color:#155724; }   /* green */
+.status-badge.pending   { background:#fff3cd; color:#856404; }   /* amber */
+.status-badge.cancelled { background:#f8d7da; color:#721c24; }   /* red  */
+.btn {
+  background-color: #c78b2e;
+  color: white;
+  padding: 10px 26px;
+  border: none;
+  border-radius: 25px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background-color 0.3s ease, transform 0.2s ease;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
+  min-width: 160px;
+  text-align: center;
+  text-decoration: none;
+  display: inline-block;
+}
+.btn:hover { background-color: #e0a848; transform: translateY(-2px); }
+.btn:active { background-color: #b07a26; transform: translateY(0); }
+
+.btn-delete {
+  background-color: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 16px;
+  color: #9a1f27;
+  transition: transform 0.3s, color 0.2s;
+}
+.btn-delete:hover { color: #c00; transform: scale(1.3); }
+.btn-delete i { font-size: 18px; vertical-align: middle; }
+
+.btn-edit {
+  background-color: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 16px;
+  color: #c78b2e;
+  margin-right: 8px;
+  transition: transform 0.3s, color 0.2s;
+}
+.btn-edit:hover { color: #856404; transform: scale(1.3); }
+.btn-edit i { font-size: 18px; vertical-align: middle; }
+</style>
+
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+  <h2 style="color:#9a1f27;margin:0;">Journal Vouchers</h2>
+  <a href="{{ url_for('add_journal_voucher') }}" class="btn">Add New JV</a>
+</div>
+
+<div class="table-container">
+<table class="form-table">
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>Voucher No</th>
+      <th>Date</th>
+      
+
+      <th>Party</th>
+      <th>Products</th>
+
+      <th class="text-right">Total Debit</th>
+      <th class="text-right">Total Credit</th>
+      <th class="text-center">Status</th>
+
+      <th class="text-center">Actions</th>
+    </tr>
+  </thead>
+
+  <tbody>
+    {% for jv in headers %}
+      {# Returned columns now:
+          0 JVId
+          1 JVNumber
+          2 JVDate
+          3 PartyList
+          4 ProductList
+          5 TotalDebit
+          6 TotalCredit
+          7 StatusName
+        #}
+
+      
+
+      <tr onclick="window.location='{{ url_for('view_journal_voucher', jv_id=jv[0]) }}'">
+        <td>{{ loop.index }}</td>
+        <td>{{ jv[1] }}</td>
+        <td>{{ jv[2]|datetimeformat('%Y-%m-%d') }}</td>
+
+       <td class="party-cell">
+        {{ jv[3] or '' }}
+      </td>
+
+      <td class="wrap">{{ jv[4] or '' }}</td>
+
+      <td class="text-right">{{ '%.2f'|format(jv[5] or 0) }}</td>
+      <td class="text-right">{{ '%.2f'|format(jv[6] or 0) }}</td>
+
+        <td class="text-center">
+            {% set status_text = jv[7] or '' %}
+            {% set status_raw = (jv[7] or '')|lower %}
+
+            {% if status_raw == 'not approved' %}
+                {% set display_text = 'Hold' %}
+                {% set status_class = 'pending' %}
+            {% else %}
+                {% set display_text = status_text %}
+                {% set status_class = 'completed' if status_raw == 'approved' else 'pending' %}
+            {% endif %}
+
+            <span class="status-badge {{ status_class }}">
+                {{ display_text }}
+            </span>
+        </td>
+
+        <td class="text-center">
+          <button type="button" class="btn-edit"
+                  onclick="event.stopPropagation(); editRow('{{ jv[0] }}')">
+            <i class="fas fa-edit"></i>
+          </button>
+          <button type="button" class="btn-delete"
+                  onclick="event.stopPropagation(); deleteRow('{{ jv[0] }}')">
+            <i class="fas fa-trash-alt"></i>
+          </button>
+        </td>
+      </tr>
+    {% else %}
+      <tr>
+        <td colspan="9">No journal vouchers found.</td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+</div>
+
+<script>
+  // Redirect to edit page
+  function editRow(jvId) {
+  window.location.href = `/journal_vouchers/edit/${jvId}`;
+}
+
+  // Delete JV with confirmation
+  function deleteRow(jvId) {
+    if (!confirm("Are you sure you want to delete this Journal Voucher?")) return;
+    window.location.href = `/journal_vouchers/${jvId}/delete`;
+  }
+
+  // Optional: row click redirects to view page
+  document.querySelectorAll('.form-table tbody tr').forEach(row => {
+    row.addEventListener('click', (e) => {
+      // Ignore clicks on buttons inside the row
+      if (e.target.closest('.btn-edit') || e.target.closest('.btn-delete')) return;
+
+      // Redirect to view page
+      const jvId = row.getAttribute('data-jv-id');
+      if (jvId) {
+        window.location.href = `/journal_vouchers/${jvId}/view`;
+      }
+    });
+  });
+</script>
+
+{% endblock %}

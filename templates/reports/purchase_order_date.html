@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+    
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/reports.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    
+{% endblock %}
+
+{% block content %}
+
+
+
+<div class="receipt-section">
+    <h3>Purchase Orders (By Date)</h3>
+    <form action="{{ url_for('purchase_order_date') }}" method="POST">
+        <div class="form-row">
+            
+
+            <div class="form-group">
+                <label for="dateRange">Date Range:</label>
+                <select id="dateRange" name="dateRange" class="form-control">
+                    <option value="selectDate" {% if selected_filters.dateRange == 'selectDate' %}selected{% endif %}>N/A</option>
+                    <option value="allDates" {% if selected_filters.dateRange == 'allDates' %}selected{% endif %}>All Dates</option>
+                    <option value="today" {% if selected_filters.dateRange == 'today' %}selected{% endif %}>Today</option>
+                    <option value="thisWeek" {% if selected_filters.dateRange == 'thisWeek' %}selected{% endif %}>This Week</option>
+                    <option value="weekToDate" {% if selected_filters.dateRange == 'weekToDate' %}selected{% endif %}>This Week-to-Date</option>
+                    <option value="thisMonth" {% if selected_filters.dateRange == 'thisMonth' or not selected_filters.dateRange %}selected{% endif %}>This Month</option>
+                    <option value="monthToDate" {% if selected_filters.dateRange == 'monthToDate' %}selected{% endif %}>Month-to-Date</option>
+                    <option value="lastMonth" {% if selected_filters.dateRange == 'lastMonth' %}selected{% endif %}>Last Month</option>
+                    <option value="lastMonthToDate" {% if selected_filters.dateRange == 'lastMonthToDate' %}selected{% endif %}>Last Month-to-Date</option>
+                    <option value="thisYear" {% if selected_filters.dateRange == 'thisYear' %}selected{% endif %}>This Year</option>
+                    <option value="yearToDate" {% if selected_filters.dateRange == 'yearToDate' %}selected{% endif %}>Year-to-Date</option>
+                </select>
+
+
+            </div>
+
+            <div class="form-group">
+                <label for="dateFrom">Date From:</label>
+                <input type="date" id="dateFrom" name="dateFrom" class="form-control" value="{{ selected_filters.dateFrom }}">
+            </div>
+
+            <div class="form-group">
+                <label for="dateTo">Date To:</label>
+                <input type="date" id="dateTo" name="dateTo" class="form-control" value="{{ selected_filters.dateTo }}">
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn">Run Report</button>
+        </div>
+    </form>
+</div>
+
+<div class="report-section" id="reportSection" style="display: {% if show_report %}block{% else %}none{% endif %};">
+    <div class="report-header">
+        <h3 id="reportHeading">Purchase Orders</h3>
+        <div class="report-actions">
+            <button id="printReport" class="icon-button" title="Print Report"><i class="fa-solid fa-print"></i></button>
+            <button id="downloadExcel" class="icon-button" title="Download Excel"><i class="fa-solid fa-file-excel"></i></button>
+        </div>
+    </div>
+
+  <div class="report-filters">
+    <p><strong>Date From:</strong> <span id="selectedDateFrom">{{ selected_filters.dateFrom or '' }}</span></p>
+    <p><strong>Date To:</strong> <span id="selectedDateTo">{{ selected_filters.dateTo or '' }}</span></p>
+
+</div>
+
+
+
+    <div class="table-container">
+        <table class="styled-table">
+            <thead>
+                <tr>
+                    <th>Bill No.</th>
+                    <th>Date</th>
+                    <th>Supplier</th>
+                    <th>Item</th>
+                    <th>Quantity</th>
+                    <th>Unit Price</th>
+                    <th>Discount</th>
+                    <th>Sub Total</th>
+                    <th>Total</th>
+                    <th>Balance</th>
+                    
+                </tr>
+            </thead>
+            <tbody>
+                {% if report_data %}
+                    {% for row in report_data %}
+                        <tr>
+                            <td>{{ row['Bill No.'] }}</td>
+                            <td class="date-cell">{{ row['Date'] }}</td>
+                            <td>{{ row['Supplier'] }}</td>
+                            <td>{{ row['Item'] or 'N/A' }}</td>
+                            <td>{{ row['Quantity'] or 0 }}</td>
+                            <td>{{ row['UnitPrice']|float|round(2) if row['UnitPrice'] else 0.00 }}</td>
+                            <td>{{ row['Discount']|float|round(2) if row['Discount'] else 0.00 }}</td>
+                            <td>{{ row['SubTotal']|float|round(2) }}</td>
+                            <td>{{ row['Total']|float|round(2) }}</td>
+                            <td>{{ row['Balance']|float|round(2) }}</td>
+                            
+                        </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="11" class="no-data">No data available in table</td>
+                    </tr>
+                {% endif %}
+            </tbody>
+            <tfoot>
+    <tr>
+        <td colspan="7" style="text-align: right;"><strong>Total</strong></td>
+        <td>{{ totals['Sub Total']|round(2)|string|replace('.', ',') }}</td>
+        <td>{{ totals['Total']|round(2)|string|replace('.', ',') }}</td>
+        <td>{{ totals['Balance']|round(2)|string|replace('.', ',') }}</td>
+    </tr>
+</tfoot>
+
+        </table>
+    </div>
+</div>
+{% if total_pages > 1 %}
+    <div class="pagination-container" style="justify-content: space-between;">
+        <div class="record-info">
+            Showing {{ start_index }} to {{ end_index }} of {{ "{:,}".format(total_records) }}
+        </div>
+        <div class="pagination-controls">
+            {% if page > 1 %}
+                <a href="{{ url_for('purchase_order_date', page=page-1,
+                    dateFrom=selected_filters.dateFrom,
+                    dateTo=selected_filters.dateTo,
+                    dateRange=selected_filters.dateRange) }}"
+   class="page-link">← Previous</a>
+            {% endif %}
+
+            <form method="get" action="{{ url_for('purchase_order_date') }}" style="display:flex; align-items:center; gap:6px;">
+                <label for="goto-page-input" style="font-weight:600;color:#555;">Page</label>
+                <input type="number" id="goto-page-input" name="page" value="{{ page }}" min="1" max="{{ total_pages }}" style="width:60px; padding:4px 6px; border:1px solid #ccc; border-radius:4px;">
+                <span style="font-weight:600;color:#555;">of {{ total_pages }}</span>
+
+                <input type="hidden" name="dateFrom" value="{{ selected_filters.dateFrom }}">
+                <input type="hidden" name="dateTo" value="{{ selected_filters.dateTo }}">
+                <input type="hidden" name="dateRange" value="{{ selected_filters.dateRange }}">
+            </form>
+
+            {% if page < total_pages %}
+                <a href="{{ url_for('purchase_order_date', page=page+1,
+                    dateFrom=selected_filters.dateFrom,
+                    dateTo=selected_filters.dateTo,
+                    dateRange=selected_filters.dateRange) }}"
+   class="page-link">Next →</a>
+            {% endif %}
+        </div>
+    </div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="{{ url_for('static', filename='js/reports.js') }}"></script>
+ <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const dateRangeSelect = document.getElementById('dateRange');
+        const dateFromInput = document.getElementById('dateFrom');
+        const dateToInput = document.getElementById('dateTo');
+
+        function toggleDateInputs() {
+            if (dateRangeSelect.value === 'selectDate') {
+                dateFromInput.disabled = false;
+                dateToInput.disabled = false;
+                dateFromInput.required = true;
+                dateToInput.required = true;
+            } else {
+                dateFromInput.disabled = true;
+                dateToInput.disabled = true;
+                dateFromInput.required = false;
+                dateToInput.required = false;
+                dateFromInput.value = '';
+                dateToInput.value = '';
+            }
+        }
+
+        // Call toggleDateInputs immediately to apply correct state on load
+        toggleDateInputs();
+
+        // Add event listener
+        dateRangeSelect.addEventListener('change', toggleDateInputs);
+    });
+</script>
+
+
+  <script>
+    window.addEventListener('DOMContentLoaded', function () {
+        const reportSection = document.getElementById('reportSection');
+        if (reportSection && reportSection.style.display === 'block') {
+            reportSection.style.opacity = 0;
+            setTimeout(() => {
+                reportSection.style.opacity = 1;
+            }, 50);  // small delay to trigger transition
+        }
+    });
+</script>
+
+
+{% endblock %}

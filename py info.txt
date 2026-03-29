@@ -1,0 +1,15 @@
+ACC RECEIVABLE      ACC PAYABLE 
+
+
+
+TOP 10 RECEIVABLE               ACCOUNT 
+
+
+PURCHSE SALE EXPENSE PRODUCT (sidebar)
+last setting
+
+
+
+change date format
+for product make grandtotal just for display
+and on enter shift to another cell

@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+  .container {
+    max-width: 800px;
+    margin: 30px auto;
+    padding: 20px;
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+  }
+  h2 {
+    color: #9a1f27;
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  form {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 15px;
+    margin-bottom: 30px;
+  }
+  .form-group {
+    display: flex;
+    flex-direction: column;
+  }
+  .form-group label {
+    font-weight: bold;
+    margin-bottom: 5px;
+  }
+  .form-group select,
+  .form-group input {
+    padding: 8px;
+    border: 1px solid #c78b2e;
+    border-radius: 6px;
+    outline: none;
+    transition: all 0.3s ease;
+  }
+  .form-group select:focus,
+  .form-group input:focus {
+    border-color: #9a1f27;
+    box-shadow: 0 0 5px rgba(154,31,39,0.3);
+  }
+  .btn-submit {
+    grid-column: 1 / -1;
+    background: #9a1f27;
+    color: #fff;
+    padding: 10px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 16px;
+    transition: background 0.3s ease;
+  }
+  .btn-submit:hover {
+    background: #7e1921;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  th, td {
+    padding: 10px;
+    border: 1px solid #ddd;
+    text-align: center;
+  }
+  thead {
+    background: #c78b2e;
+    color: #fff;
+  }
+  tbody tr:nth-child(even) {
+    background: #f9f9f9;
+  }
+</style>
+
+<div class="container">
+  <h2>Job Management</h2>
+  <!-- Add New Job Form -->
+  <form method="POST" action="{{ url_for('manage_jobs') }}">
+    <div class="form-group">
+      <label for="jobTitleID">Job Title</label>
+      <select id="jobTitleID" name="jobTitleID" required>
+        <option value="" disabled selected>Select Title</option>
+        {% for id, name in job_titles %}
+          <option value="{{ id }}">{{ name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="minSalary">Min Salary</label>
+      <input type="number" id="minSalary" name="minSalary" step="0.01" required>
+    </div>
+
+    <div class="form-group">
+      <label for="maxSalary">Max Salary</label>
+      <input type="number" id="maxSalary" name="maxSalary" step="0.01" required>
+    </div>
+
+    <button type="submit" class="btn-submit">Add Job Role</button>
+  </form>
+
+  <!-- Existing Jobs Table -->
+  {% if jobs %}
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Job Title</th>
+          <th>Min Salary</th>
+          <th>Max Salary</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for job in jobs %}
+        <tr>
+          <td>{{ job[0] }}</td>
+          <td>{{ job[1] }}</td>
+          <td>{{ job[2] }}</td>
+          <td>{{ job[3] }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p>No job roles defined yet.</p>
+  {% endif %}
+</div>
+{% endblock %}
