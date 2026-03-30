@@ -9,78 +9,61 @@
 
 {% block content %}
 <style>
-.styled-table tfoot tr {
-    background-color: #f3f3f3;
-    border-top: 2px solid #333;
-    font-weight: bold;
-}
-.styled-table tfoot td {
-    padding: 10px;
-}
+    .styled-table tfoot tr {
+        background-color: #f3f3f3;
+        border-top: 2px solid #333;
+        font-weight: bold;
+    }
+    .styled-table tfoot td {
+        padding: 10px;
+    }
+    .no-record-msg {
+        text-align: center;
+        padding: 40px !important;
+        color: #888;
+        font-style: italic;
+        background-color: #fff;
+    }
 </style>
-
-<!-- ================= FILTER SECTION ================= -->
 
 <div class="receipt-section">
     <h3>Account Ledger</h3>
-
     <form action="{{ url_for('account_ledger') }}" method="POST" id="accountLedgerForm">
         <div class="form-row">
-
-            <!-- 1️⃣ Select Account -->
             <div class="form-group">
                 <label for="accountID">Select Account:</label>
-                <select id="accountID" name="accountID"
-                        class="form-control select2"
-                        data-placeholder="Select Account"
-                        required>
+                <select id="accountID" name="accountID" class="form-control select2" required>
                     <option value="" disabled selected>Select Account</option>
                     {% for a in accounts %}
-                        <option value="{{ a.AccountID }}"
-                            {% if selected_filters.accountID|string == a.AccountID|string %}selected{% endif %}>
+                        <option value="{{ a.AccountID }}" {% if selected_filters.accountID|string == a.AccountID|string %}selected{% endif %}>
                             {{ a.AccountName }}
                         </option>
                     {% endfor %}
                 </select>
             </div>
 
-            <!-- 2️⃣ Date Range (SAME AS PARTY LEDGER) -->
             <div class="form-group">
                 <label for="dateRange">Date Range:</label>
                 <select id="dateRange" name="dateRange" class="form-control">
-                    <option value="na"
-                        {% if not selected_filters.dateRange or selected_filters.dateRange == 'na' %}selected{% endif %}>
-                        Select Date Range
-                    </option>
-                    <option value="allDates"  {% if selected_filters.dateRange == 'allDates'  %}selected{% endif %}>All Dates</option>
-                    <option value="today"     {% if selected_filters.dateRange == 'today'     %}selected{% endif %}>Today</option>
-                    <option value="thisWeek"  {% if selected_filters.dateRange == 'thisWeek'  %}selected{% endif %}>This Week</option>
-                    <option value="weekToDate"{% if selected_filters.dateRange == 'weekToDate'%}selected{% endif %}>Week To Date</option>
+                    <option value="allDates" {% if selected_filters.dateRange == 'allDates' %}selected{% endif %}>All Dates</option>
+                    <option value="today" {% if selected_filters.dateRange == 'today' %}selected{% endif %}>Today</option>
+                    <option value="thisWeek" {% if selected_filters.dateRange == 'thisWeek' %}selected{% endif %}>This Week</option>
                     <option value="thisMonth" {% if selected_filters.dateRange == 'thisMonth' %}selected{% endif %}>This Month</option>
-                    <option value="monthToDate"{% if selected_filters.dateRange == 'monthToDate'%}selected{% endif %}>Month To Date</option>
-                    <option value="thisYear"  {% if selected_filters.dateRange == 'thisYear'  %}selected{% endif %}>This Year</option>
-                    <option value="yearToDate"{% if selected_filters.dateRange == 'yearToDate'%}selected{% endif %}>Year To Date</option>
+                    <option value="thisYear" {% if selected_filters.dateRange == 'thisYear' %}selected{% endif %}>This Year</option>
                 </select>
             </div>
 
-            <!-- 3️⃣ Date From -->
             <div class="form-group">
                 <label for="dateFrom">Date From:</label>
-                <input type="text" id="dateFrom" name="dateFrom"
-                       class="form-control"
-                       placeholder="DD/MM/YYYY"
+                <input type="text" id="dateFrom" name="dateFrom" class="form-control" placeholder="DD/MM/YYYY"
                        value="{{ selected_filters.dateFrom if selected_filters.dateFrom != 'N/A' else '' }}">
             </div>
 
-            <!-- 4️⃣ Date To -->
             <div class="form-group">
                 <label for="dateTo">Date To:</label>
-                <input type="text" id="dateTo" name="dateTo"
-                       class="form-control"
-                       placeholder="DD/MM/YYYY"
+                <input type="text" id="dateTo" name="dateTo" class="form-control" placeholder="DD/MM/YYYY"
                        value="{{ selected_filters.dateTo if selected_filters.dateTo != 'N/A' else '' }}">
             </div>
-
         </div>
 
         <div class="form-actions">
@@ -89,38 +72,23 @@
     </form>
 </div>
 
-<!-- ================= REPORT ================= -->
-
 <div class="report-section" id="reportSection" {% if not show_report %}style="display:none;"{% endif %}>
-
     <div class="report-header">
         <h3>Account Ledger</h3>
         <div class="report-actions">
-            <button id="printReport" class="icon-button" title="Print">
-                <i class="fa-solid fa-print"></i>
-            </button>
-            <button id="downloadExcel" class="icon-button" title="Excel">
-                <i class="fa-solid fa-file-excel"></i>
-            </button>
+            <button id="printReport" class="icon-button" title="Print"><i class="fa-solid fa-print"></i></button>
+            <button id="downloadExcel" onclick="exportToExcel()" class="icon-button" title="Excel"><i class="fa-solid fa-file-excel"></i></button>
         </div>
     </div>
 
-    <!-- ===== Selected Filters (SAME DISPLAY STYLE) ===== -->
     <div class="report-filters">
         <p><strong>Account:</strong> {{ selected_filters.accountName }}</p>
-        <p><strong>Date From:</strong> <span id="selectedDateFrom">{{ selected_filters.dateFrom }}</span></p>
-        <p><strong>Date To:</strong> <span id="selectedDateTo">{{ selected_filters.dateTo }}</span></p>
+        <p><strong>Date From:</strong> {{ selected_filters.dateFrom }} | <strong>Date To:</strong> {{ selected_filters.dateTo }}</p>
         <p><strong>Opening Balance:</strong>
             {% set ob = selected_filters.openingBalance|float %}
-            {% if ob >= 0 %}
-                {{ "{:,.2f}".format(ob) }} Dr
-            {% else %}
-                {{ "{:,.2f}".format(ob|abs) }} Cr
-            {% endif %}
+            {{ "{:,.2f}".format(ob|abs) }} {{ 'Dr' if ob >= 0 else 'Cr' }}
         </p>
     </div>
-
-    <!-- ================= TABLE ================= -->
 
     <div class="table-container">
         <table class="styled-table">
@@ -129,66 +97,65 @@
                     <th>Date</th>
                     <th>Ref No.</th>
                     <th>Description</th>
-                    <th>Debit</th>
-                    <th>Credit</th>
-                    <th>Balance</th>
+                    <th style="text-align: right;">Debit</th>
+                    <th style="text-align: right;">Credit</th>
+                    <th style="text-align: right;">Balance</th>
                 </tr>
             </thead>
-
             <tbody>
-            {% for row in report_data %}
+            {% if report_data %}
+                {% for row in report_data %}
                 <tr>
-                    <td class="date-cell">{{ row.DisplayDate }}</td>
+                    <td>{{ row.DisplayDate }}</td>
                     <td>{{ row.ReferenceID }}</td>
                     <td>{{ row.Description }}</td>
-                    <td>{{ "{:,.2f}".format(row.DR) }}</td>
-                    <td>{{ "{:,.2f}".format(row.CR) }}</td>
-                    <td>
-                        {% if row.Balance >= 0 %}
-                            {{ "{:,.2f}".format(row.Balance) }} Dr
-                        {% else %}
-                            {{ "{:,.2f}".format(row.Balance|abs) }} Cr
-                        {% endif %}
+                    <td style="text-align: right;">{{ "{:,.2f}".format(row.DR) }}</td>
+                    <td style="text-align: right;">{{ "{:,.2f}".format(row.CR) }}</td>
+                    <td style="text-align: right;">
+                        {{ "{:,.2f}".format(row.Balance|abs) }} {{ 'Dr' if row.Balance >= 0 else 'Cr' }}
                     </td>
                 </tr>
-            {% endfor %}
+                {% endfor %}
+            {% else %}
+                <tr>
+                    <td colspan="6" class="no-record-msg">
+                        <i class="fa-solid fa-folder-open"></i> No records found for the selected account and date range.
+                    </td>
+                </tr>
+            {% endif %}
             </tbody>
 
+            {% if report_data %}
             <tfoot>
                 <tr>
                     <td colspan="3" style="text-align:right;"><strong>Total</strong></td>
-                    <td><strong>{{ "{:,.2f}".format(totals.DR) }}</strong></td>
-                    <td><strong>{{ "{:,.2f}".format(totals.CR) }}</strong></td>
-                    <td>
-                        <strong>
-                        {% if totals.Balance >= 0 %}
-                            {{ "{:,.2f}".format(totals.Balance) }} Dr
-                        {% else %}
-                            {{ "{:,.2f}".format(totals.Balance|abs) }} Cr
-                        {% endif %}
-                        </strong>
+                    <td style="text-align: right;"><strong>{{ "{:,.2f}".format(totals.DR) }}</strong></td>
+                    <td style="text-align: right;"><strong>{{ "{:,.2f}".format(totals.CR) }}</strong></td>
+                    <td style="text-align: right;">
+                        <strong>{{ "{:,.2f}".format(totals.Balance|abs) }} {{ 'Dr' if totals.Balance >= 0 else 'Cr' }}</strong>
                     </td>
                 </tr>
             </tfoot>
+            {% endif %}
         </table>
     </div>
 </div>
-
 {% endblock %}
 
 {% block extra_js %}
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-
-<!-- ✅ SAME JS AS PARTY LEDGER -->
 <script src="{{ url_for('static', filename='js/reports.js') }}"></script>
 
 <script>
+$(document).ready(function() {
+    $('.select2').select2({ width: '100%' });
+});
+
 function exportToExcel() {
     const table = document.querySelector('.styled-table');
     if (!table) return;
-
     let csv = [];
     for (let row of table.rows) {
         let cols = [];

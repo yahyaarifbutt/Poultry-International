@@ -187,7 +187,12 @@ def login_required(f):
 # Function to generate the next account number based on account type.
 # -----------------------------------------------------------------
 
-
+@app.template_filter('format_currency')
+def format_currency(value):
+    try:
+        return "{:,.2f}".format(float(value))
+    except (ValueError, TypeError):
+        return "0.00"
 
 def generate_account_no(account_type):
     conn = get_db_connection()
@@ -5784,7 +5789,6 @@ def receive_payment():
         conn.close()
 
 
-
 @app.route('/sales_invoices')
 @login_required
 def sales_invoices():
@@ -5803,7 +5807,6 @@ def sales_invoices():
         customer_id = request.args.get('customer_id')
         status_id   = request.args.get('status_id')
         dc_no = request.args.get('dc_no')
-
 
         filters = []
         params = []
@@ -5828,7 +5831,6 @@ def sales_invoices():
             filters.append("s.DeliveryChallanNo LIKE ?")
             params.append(f"%{dc_no}%")
 
-
         where_clause = "WHERE " + " AND ".join(filters) if filters else ""
 
         # ─── Total count ──────────────────────────────────────────────
@@ -5845,7 +5847,7 @@ def sales_invoices():
             s.SalesID,
             s.InvoiceNo,
             CONVERT(varchar(10), s.DeliveryChallanDate, 105) AS InvoiceDate,
-            s.DeliveryChallanNo,            -- ✅ NEW
+            s.DeliveryChallanNo,
             c.PartnerName AS Customer,
             STUFF(
                 (
@@ -5865,20 +5867,21 @@ def sales_invoices():
         {where_clause}
         ORDER BY s.SalesID DESC
         OFFSET ? ROWS FETCH NEXT ? ROWS ONLY
-
         """, params + [offset, per_page])
 
         cols = [d[0] for d in cursor.description]
         invoices = [dict(zip(cols, row)) for row in cursor.fetchall()]
 
-        # ─── Customers dropdown ───────────────────────────────────────
+        # ─── Customers dropdown (UPDATED: Filtered by PartnerTypeID 14) ───
         cursor.execute("""
             SELECT PartnerID, PartnerName
             FROM Partners
+            WHERE PartnerTypeID = 14
             ORDER BY PartnerName
         """)
         customers = cursor.fetchall()
 
+        # ─── DC Numbers for filter ────────────────────────────────────
         cursor.execute("""
             SELECT DISTINCT DeliveryChallanNo
             FROM Sales
@@ -5887,7 +5890,6 @@ def sales_invoices():
             ORDER BY DeliveryChallanNo
         """)
         dc_nos = [row[0] for row in cursor.fetchall()]
-
 
         # ─── Status filter dropdown (UI mapping) ──────────────────────
         cursor.execute("""
@@ -5898,7 +5900,6 @@ def sales_invoices():
         """)
         raw_statuses = cursor.fetchall()
 
-        # Map "Not Approved" → "Hold" (UI only)
         statuses = []
         for s in raw_statuses:
             statuses.append({
@@ -5906,7 +5907,7 @@ def sales_invoices():
                 "ParameterName": "Hold" if s.ParameterName == "Not Approved" else s.ParameterName
             })
 
-    except pyodbc.Error as e:
+    except Exception as e:
         flash(f"Database error: {e}", "error")
         invoices = []
         total_pages = 1
@@ -5914,6 +5915,7 @@ def sales_invoices():
         total_records = 0
         customers = []
         statuses = []
+        dc_nos = []
 
     finally:
         conn.close()
@@ -5939,6 +5941,8 @@ def sales_invoices():
         customers=customers,
         statuses=statuses
     )
+
+
 
 @app.route('/check_rrno', methods=['POST'])
 @login_required
@@ -10269,9 +10273,10 @@ def sale_summary_by_date():
     date_to_str    = filters.get('dateTo', '').strip()
     page           = int(request.args.get('page', 1))
 
+    # --- UPDATED QUERY FOR DATE FORMATTING ---
     query = """
         SELECT 
-            CAST(s.InvoiceDate AS DATE) AS Date,
+            UPPER(FORMAT(CAST(s.InvoiceDate AS DATE), 'dd-MMM-yyyy')) AS Date,
             SUM(ISNULL(s.PaidAmount, 0)) AS Net,
             SUM(ISNULL(s.TaxAmount, 0)) AS GST,
             SUM(ISNULL(s.PaidAmount, 0) + ISNULL(s.TaxAmount, 0)) AS Total
@@ -10285,7 +10290,7 @@ def sale_summary_by_date():
     today = date.today()
     if date_range and date_range != 'allDates':
         if date_range == 'today':
-            query += " AND s.InvoiceDate = ?"
+            query += " AND CAST(s.InvoiceDate AS DATE) = ?"
             params.append(today)
         elif date_range == 'thisWeek':
             week_start = today - timedelta(days=today.weekday())
@@ -10301,6 +10306,7 @@ def sale_summary_by_date():
             params.extend([year_start, today])
     elif date_from_str or date_to_str:
         try:
+            # Note: Input dates usually come as YYYY-MM-DD from HTML date pickers
             df = datetime.strptime(date_from_str, '%Y-%m-%d').date() if date_from_str else None
             dt = datetime.strptime(date_to_str, '%Y-%m-%d').date() if date_to_str else None
             if df and dt:
@@ -10320,6 +10326,7 @@ def sale_summary_by_date():
         query += " AND s.PartnerID = ?"
         params.append(int(customer_id))
 
+    # We group by the raw date to keep data accurate, but sort by it chronologically
     query += " GROUP BY CAST(s.InvoiceDate AS DATE) ORDER BY CAST(s.InvoiceDate AS DATE) DESC"
 
     show_report = request.method == 'POST' or bool(filters)
@@ -10328,7 +10335,6 @@ def sale_summary_by_date():
         try:
             count_query = f"SELECT COUNT(*) FROM ({query.rsplit('ORDER BY', 1)[0]}) AS subquery"
             pagination_result = paginate_query(cursor, query, count_query, params, page, per_page=50)
-
 
             report_data = pagination_result['results']
             totals = {
@@ -10358,7 +10364,7 @@ def sale_summary_by_date():
 
         except Exception as e:
             flash(f"Database error: {e}", "error")
-            conn.close()
+            if conn: conn.close()
 
     # Default (no report)
     return render_template('reports/sale_summary_by_date.html',
@@ -10372,7 +10378,6 @@ def sale_summary_by_date():
                            total_records=0,
                            start_index=0,
                            end_index=0)
-
 @app.route('/reports/sale_summary_by_customer', methods=['GET', 'POST'])
 @login_required
 def sale_summary_by_customer():
@@ -11525,7 +11530,6 @@ def party_ledger():
 @app.route('/reports/account_ledger', methods=['GET', 'POST'])
 @login_required
 def account_ledger():
-
     conn = get_db_connection()
     if not conn:
         flash('Database connection failed.', 'error')
@@ -11540,19 +11544,11 @@ def account_ledger():
 
     cursor = conn.cursor()
 
-    # --------------------------------------------------
-    # Load Accounts
-    # --------------------------------------------------
-    cursor.execute("""
-        SELECT AccountID, AccountName
-        FROM ChartOfAccounts
-        ORDER BY AccountName
-    """)
+    # Load Accounts for dropdown
+    cursor.execute("SELECT AccountID, AccountName FROM ChartOfAccounts ORDER BY AccountName")
     accounts = [{'AccountID': r[0], 'AccountName': r[1]} for r in cursor.fetchall()]
 
-    # --------------------------------------------------
     # Defaults
-    # --------------------------------------------------
     selected_filters = {
         'accountID': '',
         'accountName': '',
@@ -11566,13 +11562,8 @@ def account_ledger():
     totals = {'DR': Decimal(0), 'CR': Decimal(0), 'Balance': Decimal(0)}
     show_report = False
 
-    # --------------------------------------------------
-    # Handle POST
-    # --------------------------------------------------
     if request.method == 'POST':
-
         filters = request.form
-
         account_id = filters.get('accountID')
         date_range = filters.get('dateRange', 'allDates')
         df_text = (filters.get('dateFrom') or '').strip()
@@ -11581,135 +11572,87 @@ def account_ledger():
         if not account_id:
             flash("Please select an account.", "warning")
             conn.close()
-            return render_template(
-                'reports/account_ledger.html',
-                accounts=accounts,
-                report_data=[],
-                selected_filters=selected_filters,
-                totals=totals,
-                show_report=False
-            )
+            return render_template('reports/account_ledger.html', accounts=accounts, report_data=[], 
+                                   selected_filters=selected_filters, totals=totals, show_report=False)
 
         account_id = int(account_id)
         today = date.today()
+        df, dt = None, None
 
-        # --------------------------------------------------
-        # Date Resolution (SAME LOGIC AS PARTY LEDGER)
-        # --------------------------------------------------
-        df = None
-        dt = None
-
-        # 1️⃣ Manual dates (highest priority)
+        # Date Resolution
         if df_text and dt_text and df_text != 'N/A' and dt_text != 'N/A':
             try:
                 df = datetime.strptime(df_text, '%d/%m/%Y').date()
                 dt = datetime.strptime(dt_text, '%d/%m/%Y').date()
             except ValueError:
                 flash("Invalid date format. Use DD/MM/YYYY.", "error")
-
-        # 2️⃣ Preset ranges
         elif date_range and date_range not in ('allDates', 'na', '', None):
-            if date_range == 'today':
-                df = dt = today
-
-            elif date_range == 'thisWeek':
+            if date_range == 'today': df = dt = today
+            elif date_range == 'thisWeek': 
                 df = today - timedelta(days=today.weekday())
                 dt = today
-
             elif date_range == 'thisMonth':
                 df = today.replace(day=1)
                 dt = today
-
             elif date_range == 'thisYear':
                 df = today.replace(month=1, day=1)
                 dt = today
 
-        # --------------------------------------------------
-        # Opening Balance
-        # --------------------------------------------------
+        # Opening Balance Calculation
         if df:
             cursor.execute("""
-                SELECT 
-                    ISNULL(SUM(DebitAmount),0) - ISNULL(SUM(CreditAmount),0)
-                FROM Ledger
-                WHERE AccountID = ?
-                AND VoucherDate < ?
+                SELECT ISNULL(SUM(DebitAmount),0) - ISNULL(SUM(CreditAmount),0)
+                FROM Ledger WHERE AccountID = ? AND VoucherDate < ?
             """, (account_id, df))
         else:
             cursor.execute("""
-                SELECT 
-                    ISNULL(SUM(DebitAmount),0) - ISNULL(SUM(CreditAmount),0)
-                FROM Ledger
-                WHERE AccountID = ?
+                SELECT ISNULL(SUM(DebitAmount),0) - ISNULL(SUM(CreditAmount),0)
+                FROM Ledger WHERE AccountID = ?
             """, (account_id,))
 
         opening_balance = Decimal(cursor.fetchone()[0] or 0)
         running_balance = Decimal(opening_balance)
 
-        # --------------------------------------------------
         # Ledger Query
-        # --------------------------------------------------
         query = """
-            SELECT
-                FORMAT(VoucherDate,'dd-MMM-yy') AS DisplayDate,
-                ISNULL(VoucherNo, ReferenceID) AS ReferenceID,
-                Description,
-                ISNULL(DebitAmount,0) AS DR,
-                ISNULL(CreditAmount,0) AS CR
-            FROM Ledger
-            WHERE AccountID = ?
+            SELECT FORMAT(VoucherDate,'dd-MMM-yy') AS DisplayDate,
+                   ISNULL(VoucherNo, ReferenceID) AS ReferenceID,
+                   Description, ISNULL(DebitAmount,0) AS DR, ISNULL(CreditAmount,0) AS CR
+            FROM Ledger WHERE AccountID = ?
         """
         params = [account_id]
-
         if df and dt:
             query += " AND CAST(VoucherDate AS DATE) BETWEEN ? AND ?"
             params.extend([df, dt])
-
         query += " ORDER BY VoucherDate, LedgerID"
 
         cursor.execute(query, params)
         rows = cursor.fetchall()
 
-        # --------------------------------------------------
-        # Build Report + Running Balance
-        # --------------------------------------------------
         for r in rows:
-            dr = Decimal(r[3] or 0)
-            cr = Decimal(r[4] or 0)
-
+            dr, cr = Decimal(r[3] or 0), Decimal(r[4] or 0)
             running_balance += (dr - cr)
-
             report_data.append({
-                'DisplayDate': r[0],
-                'ReferenceID': r[1],
-                'Description': r[2],
-                'DR': dr,
-                'CR': cr,
-                'Balance': running_balance
+                'DisplayDate': r[0], 'ReferenceID': r[1], 'Description': r[2],
+                'DR': dr, 'CR': cr, 'Balance': running_balance
             })
 
         totals['DR'] = sum((r['DR'] for r in report_data), Decimal(0))
         totals['CR'] = sum((r['CR'] for r in report_data), Decimal(0))
         totals['Balance'] = running_balance
 
-        account_name = next(
-            (a['AccountName'] for a in accounts if a['AccountID'] == account_id),
-            ''
-        )
+        account_name = next((a['AccountName'] for a in accounts if a['AccountID'] == account_id), '')
 
         selected_filters.update({
-            'accountID': account_id,
-            'accountName': account_name,
-            'dateRange': date_range,
-            'dateFrom': df_text if df_text else 'N/A',
-            'dateTo': dt_text if dt_text else 'N/A',
+            'accountID': account_id, 'accountName': account_name, 'dateRange': date_range,
+            'dateFrom': df_text if df_text else 'N/A', 'dateTo': dt_text if dt_text else 'N/A',
             'openingBalance': opening_balance
         })
-
-        show_report = True if report_data else False
+        
+        # KEY FIX: Always show report section after POST
+        show_report = True 
 
     conn.close()
-
     return render_template(
         'reports/account_ledger.html',
         accounts=accounts,
@@ -11718,7 +11661,6 @@ def account_ledger():
         totals=totals,
         show_report=show_report
     )
-
 
 
 
@@ -11903,6 +11845,9 @@ def customer_statement_inv_detail():
                            selected_filters=default_filters,
                            show_report=False,
                            totals=totals)
+
+
+
 @app.route('/reports/customer_list_reports', methods=['GET', 'POST'])
 @login_required
 def customer_list_reports():
@@ -11927,32 +11872,35 @@ def customer_list_reports():
 
         # Try POST first, fallback to GET
         st_opt = request.form.get('statusOptions') if request.method == 'POST' else request.args.get('statusOptions', '')
-        st_opt = st_opt.strip().lower()
+        st_opt = (st_opt or '').strip().lower()
         mapped = status_map.get(st_opt)
 
-
+        # --- UPDATED QUERY WITH JOIN ---
         base_query = """
             SELECT
-                PartnerID AS [Account Code],
-                PartyOldCode AS [Old Party Code],
-                PartnerName AS Name,
-                PartyOldCode AS [Category Code],
-                ContactNo AS [Contact Number],
-                City AS City,
-                Address AS Address,
-                Email AS Email
-            FROM Partners
-            WHERE PartnerTypeID = (
+                p.PartnerID AS [Account Code],
+                p.PartyOldCode AS [Old Party Code],
+                p.PartnerName AS Name,
+                p.PartyOldCode AS [Category Code],
+                p.ContactNo AS [Contact Number],
+                pCity.ParameterName AS City, -- Fetches the Name from Parameter table
+                p.Address AS Address,
+                p.Email AS Email
+            FROM Partners p
+            LEFT JOIN Parameter pCity ON CAST(p.City AS INT) = pCity.ParameterID 
+            WHERE p.PartnerTypeID = (
                 SELECT ParameterID FROM Parameter
                 WHERE ParameterCategory='Partner Type' AND ParameterName='Customer'
             )
         """
         params = []
         if mapped:
-            base_query += " AND StatusID = (SELECT ParameterID FROM Parameter WHERE ParameterCategory='Status' AND ParameterName=?)"
+            base_query += " AND p.StatusID = (SELECT ParameterID FROM Parameter WHERE ParameterCategory='Status' AND ParameterName=?)"
             params.append(mapped)
 
-        base_query += " ORDER BY PartnerName"
+        base_query += " ORDER BY p.PartnerName"
+        
+        # Calculate count for pagination
         count_query = f"SELECT COUNT(*) FROM ({base_query.rsplit('ORDER BY', 1)[0]}) AS subquery"
 
         try:
@@ -11979,6 +11927,7 @@ def customer_list_reports():
                            total_records=total_records,
                            start_index=start_index,
                            end_index=end_index)
+
 
 @app.route('/reports/customer-performance', methods=['GET', 'POST'])
 @login_required
@@ -17871,10 +17820,8 @@ def party_opening():
 def party_closing():
     data = []
     report_run = False
-
     date_from = None
     date_to = None
-
     selected_salesman_id = 'all'
     salesman_position = ''
     salesman_name = 'All Salesmen'
@@ -17882,9 +17829,9 @@ def party_closing():
     conn = get_db_connection()
     cursor = conn.cursor()
 
-    # Salesman dropdown (Employees with JobID = 1)
+    # Fetch Salesmen (JobID = 1)
     cursor.execute("""
-        SELECT EmployeeID, EmployeeName, Position
+        SELECT EmployeeID, EmployeeName, ISNULL(Position, '') as Position
         FROM Employees
         WHERE JobID = 1
         ORDER BY EmployeeName
@@ -17899,32 +17846,23 @@ def party_closing():
 
     if request.method == 'POST':
         report_run = True
-
-        date_from = request.form.get('dateFrom')  # kept for UI only
-        date_to = request.form.get('dateTo')      # used for closing as-of
+        date_from = request.form.get('dateFrom')
+        date_to = request.form.get('dateTo')
         selected_salesman_id = request.form.get('salesmanId', 'all')
 
-        # UI meta
         if selected_salesman_id != 'all' and str(selected_salesman_id).isdigit():
             salesman_name, salesman_position = salesman_meta(selected_salesman_id)
-            if not salesman_name:
-                salesman_name = 'Selected Salesman'
         else:
             selected_salesman_id = 'all'
             salesman_name = 'All Salesmen'
             salesman_position = ''
 
         try:
-            # ✅ Hybrid: Partner OpeningBalance + Ledger net (VoucherDate <= date_to)
             query = """
                 WITH PartyNet AS (
                     SELECT
-                        p.PartnerName,
-                        p.PartyOldCode,
-                        p.ContactNo,
+                        p.PartnerName, p.PartyOldCode, p.ContactNo, p.CategoryCode,
                         ISNULL(p.OpeningBalance, 0) AS OpeningBalance,
-
-                        -- Ledger net up to date_to (VoucherDate)
                         SUM(
                             CASE
                                 WHEN COALESCE(l.VoucherDate, l.LedgerDate, l.[Date]) <= ?
@@ -17933,33 +17871,27 @@ def party_closing():
                             END
                         ) AS LedgerNet
                     FROM Partners p
-                    LEFT JOIN Ledger l
-                        ON l.PartnerID = p.PartnerID
+                    LEFT JOIN Ledger l ON l.PartnerID = p.PartnerID
                     WHERE p.PartnerTypeID IN (14,15)
                       AND (
                             ? = 'all'
                             OR EXISTS (
-                                SELECT 1
-                                FROM Employees e
-                                WHERE e.EmployeeID = ?
-                                  AND LTRIM(RTRIM(ISNULL(e.Position,''))) = LTRIM(RTRIM(ISNULL(p.CategoryCode,'')))
+                                SELECT 1 FROM Employees e 
+                                WHERE e.EmployeeID = ? 
+                                AND LTRIM(RTRIM(ISNULL(e.Position,''))) = LTRIM(RTRIM(ISNULL(p.CategoryCode,'')))
                             )
                       )
-                    GROUP BY p.PartnerName, p.PartyOldCode, p.ContactNo, p.OpeningBalance
+                    GROUP BY p.PartnerName, p.PartyOldCode, p.ContactNo, p.OpeningBalance, p.CategoryCode
                 )
                 SELECT
-                    PartnerName,
-                    PartyOldCode,
-                    ContactNo,
-                    OpeningBalance,
-
-                    -- Closing = Opening + LedgerNet
-                    CASE WHEN (OpeningBalance + LedgerNet) > 0 THEN (OpeningBalance + LedgerNet) ELSE 0 END AS DebitBalance,
-                    CASE WHEN (OpeningBalance + LedgerNet) < 0 THEN ABS(OpeningBalance + LedgerNet) ELSE 0 END AS CreditBalance
-                FROM PartyNet
-                ORDER BY PartnerName;
+                    pn.*,
+                    ISNULL(emp.EmployeeName, 'Unassigned / Other') AS SalesmanGroup,
+                    CASE WHEN (pn.OpeningBalance + pn.LedgerNet) > 0 THEN (pn.OpeningBalance + pn.LedgerNet) ELSE 0 END AS DebitBalance,
+                    CASE WHEN (pn.OpeningBalance + pn.LedgerNet) < 0 THEN ABS(pn.OpeningBalance + pn.LedgerNet) ELSE 0 END AS CreditBalance
+                FROM PartyNet pn
+                LEFT JOIN Employees emp ON LTRIM(RTRIM(pn.CategoryCode)) = LTRIM(RTRIM(emp.Position)) AND emp.JobID = 1
+                ORDER BY SalesmanGroup, PartnerName;
             """
-
             emp_id_int = int(selected_salesman_id) if str(selected_salesman_id).isdigit() else 0
             params = [date_to, str(selected_salesman_id), emp_id_int]
 
@@ -17968,46 +17900,23 @@ def party_closing():
             cols = [c[0] for c in cursor.description]
             data = [dict(zip(cols, r)) for r in rows]
 
-            # Optional: remove rows where everything is zero
-            data = [
-                r for r in data
-                if (r.get('OpeningBalance') or 0) != 0
-                or (r.get('DebitBalance') or 0) != 0
-                or (r.get('CreditBalance') or 0) != 0
-            ]
+            # Filter out zero-balance accounts
+            data = [r for r in data if any([r['OpeningBalance'], r['DebitBalance'], r['CreditBalance']])]
 
         except Exception as e:
-            print(f"❌ Error fetching party closing report: {e}")
+            print(f"❌ Error: {e}")
         finally:
             conn.close()
 
-        return render_template(
-            'reports/party_closing.html',
-            salesmen=salesmen,
-            selected_salesman_id=selected_salesman_id,
-            salesman_name=salesman_name,
-            salesman_position=salesman_position,
-            date_from=date_from,
-            date_to=date_to,
-            data=data,
-            report_run=True
-        )
+        return render_template('reports/party_closing.html', salesmen=salesmen, 
+                               selected_salesman_id=selected_salesman_id, salesman_name=salesman_name, 
+                               salesman_position=salesman_position, date_from=date_from, 
+                               date_to=date_to, data=data, report_run=True)
 
-    # GET
     conn.close()
-    return render_template(
-        'reports/party_closing.html',
-        salesmen=salesmen,
-        selected_salesman_id='all',
-        salesman_name='All Salesmen',
-        salesman_position='',
-        date_from=None,
-        date_to=None,
-        data=[],
-        report_run=False
-    )
-
-
+    return render_template('reports/party_closing.html', salesmen=salesmen, 
+                           selected_salesman_id='all', salesman_name='All Salesmen', 
+                           salesman_position='', data=[], report_run=False)
 @app.route('/reports/payment-detail', methods=['GET', 'POST'])
 @login_required
 def paymanet_detail():
