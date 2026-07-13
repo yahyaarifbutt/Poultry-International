@@ -1,0 +1,239 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<style>
+  /* Use your existing styles (copied from the invoice table) */
+  .table              { width:100%; border-collapse:separate; border-spacing:0; background:#fff; }
+  .table thead        { background:#c78b2e; color:#fff; font-size:14px; text-transform:uppercase; font-weight:700; }
+  .table thead th     { padding:12px; }
+  .table tbody tr     { transition:.2s }
+  .table tbody tr:nth-child(even){ background:#f9f9f9 }
+  .table tbody tr:hover{ background:rgba(199,139,46,.1); cursor:pointer }
+  .table td           { padding:12px; font-size:14px; white-space:nowrap; color: #333; }
+  
+  /* Rate (%) Column */
+  .table td:nth-child(6),
+  .table th:nth-child(6) {
+    width: 100px;
+    text-align: right;
+    font-size: 15px;
+    white-space: nowrap;
+    font-weight: 600;
+    
+  }
+  
+.table td:nth-child(6) {
+  color: #9a1f27;
+}
+
+  /* Status Switch Column */
+  .table td:nth-child(7),
+  .table th:nth-child(7) {
+    width: 120px;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  /* Action Column */
+  .table td:nth-child(8),
+  .table th:nth-child(8) {
+    width: 120px;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  /* Description Column */
+  .table td:nth-child(5),
+  .table th:nth-child(5) {
+    max-width: 200px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .btn-edit, .btn-delete {
+    background-color: transparent;
+    border: none;
+    cursor: pointer;
+    font-size: 16px;
+    transition: transform 0.3s, color 0.2s;
+  }
+  .btn-edit { color: #c78b2e; margin-right: 8px; }
+  .btn-edit:hover { color: #856404; transform: scale(1.3); }
+  
+  .btn-delete { color: #9a1f27; }
+  .btn-delete:hover { color: #c00; transform: scale(1.3); }
+  
+  .btn-edit i, .btn-delete i {
+    font-size: 18px;
+    vertical-align: middle;
+  }
+
+  .btn {
+    background-color: #c78b2e;
+    color: white;
+    padding: 10px 26px;
+    border: none;
+    border-radius: 25px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.3s ease, transform 0.2s ease;
+    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
+    min-width: 160px;
+    text-align: center;
+    text-decoration: none;
+    display: inline-block;
+  }
+  .btn:hover { background-color: #e0a848; transform: translateY(-2px); }
+  .btn:active { background-color: #b07a26; transform: translateY(0); }
+
+  .table-meta-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0px;
+    padding: 0px 5px 4px;
+  }
+
+  .table {
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+  }
+
+  /* --- Status Switch Styling (Matching image_37401d.png) --- */
+  .switch {
+    position: relative;
+    display: inline-block;
+    width: 48px;
+    height: 24px;
+    vertical-align: middle;
+  }
+  .switch input { 
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+  .slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: #e0e0e0; /* Gray for inactive */
+    transition: .4s;
+    border-radius: 34px;
+  }
+  .slider:before {
+    position: absolute;
+    content: "";
+    height: 18px;
+    width: 18px;
+    left: 3px;
+    bottom: 3px;
+    background-color: white;
+    transition: .4s;
+    border-radius: 50%;
+  }
+  input:checked + .slider {
+    background-color: #317d36; /* The specific dark green color from the screenshot */
+  }
+  input:checked + .slider:before {
+    transform: translateX(24px);
+  }
+</style>
+
+<div class="table-meta-bar">
+  <h2 style="color:#9a1f27;margin:0;">Tax List</h2>
+  {% if has_perm('System', 'Create') %}
+  <a href="{{ url_for('parameters.add_tax') }}" class="btn">Add New Tax</a>
+  {% endif %}
+</div>
+
+{% if has_perm('System', 'View', strict=True) %}
+    {% if taxes %}
+    <table class="table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Tax Type</th>
+          <th>Account</th>
+          <th>Date</th>
+          <th>Description</th>
+          <th>Rate (%)</th>
+          <th>Active</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for tax in taxes %}
+        <tr>
+          <!-- Mapping: [0] ID, [1] Tax Type, [2] Date, [3] Description, [4] Rate, [5] Account Name, [6] IsActive -->
+          <td>{{ tax[0] }}</td>
+          <td>{{ tax[1] }}</td>
+          <td>{{ tax[5] or 'Unassigned' }}</td>
+          <td>{{ tax[2] }}</td>
+          <td>{{ tax[3] or '-' }}</td>
+          <td>{{ '%.2f' % tax[4] }}</td>
+          
+          <td class="text-center">
+              <label class="switch">
+                  <!-- 'tax[6]' is IsActive, 'tax[0]' is TaxID -->
+                  <input type="checkbox" {% if tax[6] == 1 %}checked{% endif %} 
+                        onchange="toggleTaxStatus('{{ tax[0] }}', this)">
+                  <span class="slider"></span>
+              </label>
+          </td>
+
+          <td class="text-center" onclick="event.stopPropagation();">
+            {% if has_perm('System', 'Edit') %}
+            <button class="btn-edit">
+              <i class="fas fa-edit"></i>
+            </button>
+            {% endif %}
+
+            {% if has_perm('System', 'Delete') %}
+            <button class="btn-delete" onclick="deleteRow('{{ tax[0] }}')">
+              <i class="fas fa-trash-alt"></i>
+            </button>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+      <p class="no-data">No taxes found. Click “Add New Tax” to create one.</p>
+    {% endif %}
+{% else %}
+<div class="alert alert-warning text-center" style="margin-top: 20px; background-color: #fff3cd; color: #856404; padding: 15px; border-radius: 8px; font-weight: bold; border: 1px solid #ffeeba;">
+    <i class="fas fa-exclamation-triangle"></i> You do not have permission to view the taxes list data.
+</div>
+{% endif %}
+
+<script>
+function toggleTaxStatus(taxId, checkbox) {
+    const isActive = checkbox.checked ? 1 : 0;
+    
+    fetch("{{ url_for('parameters.toggle_tax_status') }}", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tax_id: taxId, is_active: isActive })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (!data.success) {
+            checkbox.checked = !checkbox.checked; // Revert switch if error
+            alert("Error: " + data.error);
+        }
+    })
+    .catch(error => {
+        checkbox.checked = !checkbox.checked;
+        alert("Failed to update status.");
+    });
+}
+</script>
+{% endblock %}

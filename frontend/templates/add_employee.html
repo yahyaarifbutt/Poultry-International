@@ -1,0 +1,196 @@
+{% extends 'base.html' %}
+
+{% block title %}
+    Add Employee
+{% endblock %}
+
+{% block content %}
+<style>
+    .container {
+        max-width: 800px;
+        margin: auto;
+        padding: 20px;
+        background: #fff;
+        border-radius: 10px;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+
+    h2 {
+        color: #9a1f27;
+        text-align: center;
+        margin-bottom: 20px;
+    }
+
+    .form-group {
+        margin-bottom: 15px;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .form-group label {
+        font-weight: bold;
+        margin-bottom: 5px;
+    }
+
+    .form-group input,
+    .form-group select {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #c78b2e;
+        border-radius: 8px;
+        transition: border-color 0.3s;
+        font-size: 14px;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus {
+        border-color: #9a1f27;
+        box-shadow: 0 0 5px rgba(154,31,39,0.3);
+        outline: none;
+    }
+
+    .form-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px,1fr));
+        gap: 15px;
+    }
+
+    .btn-primary {
+        background: #9a1f27;
+        color: #fff;
+        border: none;
+        border-radius: 8px;
+        padding: 12px;
+        font-size: 16px;
+        width: 100%;
+        cursor: pointer;
+        transition: background 0.3s;
+        margin-top: 10px;
+    }
+
+    .btn-primary:hover {
+        background: #7e1921;
+    }
+
+    .small-note {
+        font-size: 12px;
+        color: #777;
+        margin-top: 4px;
+    }
+</style>
+
+<div class="container">
+    <h2>Add New Employee</h2>
+
+    <form action="{{ url_for('add_employee') }}" method="POST" id="employeeForm">
+
+        <!-- Row 1 -->
+        <div class="form-row">
+            <div class="form-group">
+                <label for="employeeName">Name *</label>
+                <input type="text" id="employeeName" name="employeeName" required>
+            </div>
+
+            <div class="form-group">
+                <label for="position">Position / Category Code *</label>
+                <select id="position" name="position" required>
+                    <option value="" disabled selected>Select Position</option>
+
+                    {% for pos in all_positions %}
+                        <option value="{{ pos }}"
+                            {% if pos in used_positions %}disabled{% endif %}>
+                            {{ pos }}
+                            {% if pos in used_positions %}
+                                - Already Used
+                            {% endif %}
+                        </option>
+                    {% endfor %}
+                </select>
+                <div class="small-note">
+                    This position will be used as Partner Category Code.
+                </div>
+            </div>
+        </div>
+
+        <!-- Row 2 -->
+        <div class="form-row">
+            <div class="form-group">
+                <label for="hireDate">Hire Date *</label>
+                <input type="date" id="hireDate" name="hireDate" required>
+            </div>
+
+            <div class="form-group">
+                <label for="nicNo">NIC Number</label>
+                <input type="text" id="nicNo" name="nicNo">
+            </div>
+        </div>
+
+        <!-- Row 3 -->
+        <div class="form-row">
+            <div class="form-group">
+                <label for="address">Address</label>
+                <input type="text" id="address" name="address">
+            </div>
+
+            <div class="form-group">
+                <label for="cityID">City *</label>
+                <select id="cityID" name="cityID" required>
+                    <option value="" disabled selected>Select City</option>
+                    {% for id, name in cities %}
+                        <option value="{{ id }}">{{ name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <!-- Row 4 -->
+        <div class="form-row">
+            <div class="form-group">
+                <label for="religion">Religion</label>
+                <input type="text" id="religion" name="religion">
+            </div>
+
+            <div class="form-group">
+                <label for="vicinityID">Vicinity</label>
+                <select id="vicinityID" name="vicinityID">
+                    <option value="" selected>No Vicinity</option>
+                    {% for id, name, type, city in vicinities %}
+                        <option value="{{ id }}">
+                            {{ name }} ({{ type }} — {{ city }})
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <!-- Row 5 -->
+        <div class="form-row">
+            <div class="form-group">
+                <label for="jobID">Job Role *</label>
+                <select id="jobID" name="jobID" required>
+                    <option value="" disabled selected>Select Job</option>
+                    {% for id, title, minsal, maxsal in jobs %}
+                        <option value="{{ id }}">
+                            {{ title }} ({{ minsal }}–{{ maxsal }})
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <button type="submit" class="btn-primary">
+            Add Employee
+        </button>
+
+    </form>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const hireDate = document.getElementById('hireDate');
+        if (hireDate && !hireDate.value) {
+            hireDate.value = new Date().toISOString().split('T')[0];
+        }
+    });
+</script>
+{% endblock %}

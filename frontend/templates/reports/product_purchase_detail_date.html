@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet"/>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/reports.css') }}">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+{% endblock %}
+
+
+{% block content %}
+
+<!-- ===================== FILTER SECTION ===================== -->
+
+<div class="receipt-section">
+    <h3>Purchase Report (Product Wise)</h3>
+
+    <form action="{{ url_for('product_purchase_detail_date') }}" method="POST">
+
+        <div class="form-row">
+
+            <!-- Product -->
+            <div class="form-group">
+                <label for="products">Product:</label>
+
+                <select
+                    id="products"
+                    name="products"
+                    class="form-control select2"
+                    required
+                    data-placeholder="Select Product"
+                >
+                    <option value=""></option>
+
+                    {% for p in products %}
+                        <option
+                            value="{{ p[0] }}"
+                            {% if selected_product == p[0]|string %}selected{% endif %}
+                        >
+                            {{ p[1] }}
+                        </option>
+                    {% endfor %}
+
+                </select>
+            </div>
+
+
+            <!-- Date Range -->
+            <div class="form-group">
+                <label for="dateRange">Date Range:</label>
+
+                <select
+                    id="dateRange"
+                    name="dateRange"
+                    class="form-control"
+                    onchange="toggleDateInputs()"
+                >
+                    <option value="na">Select Date Range</option>
+                    <option value="allDates">All Dates</option>
+                    <option value="today">Today</option>
+                    <option value="thisWeek">This Week</option>
+                    <option value="weekToDate">Week-to-Date</option>
+                    <option value="thisMonth">This Month</option>
+                    <option value="monthToDate">Month-to-Date</option>
+                    <option value="lastMonth">Last Month</option>
+                    <option value="lastMonthToDate">Last Month-to-Date</option>
+                    <option value="thisYear">This Year</option>
+                    <option value="yearToDate">Year-to-Date</option>
+                </select>
+            </div>
+
+
+            <!-- Date From -->
+            <div class="form-group">
+                <label for="dateFrom">Date From:</label>
+                <input
+                    type="date"
+                    id="dateFrom"
+                    name="dateFrom"
+                    class="form-control"
+                    value="{{ date_from or '' }}"
+                >
+            </div>
+
+
+            <!-- Date To -->
+            <div class="form-group">
+                <label for="dateTo">Date To:</label>
+                <input
+                    type="date"
+                    id="dateTo"
+                    name="dateTo"
+                    class="form-control"
+                    value="{{ date_to or '' }}"
+                >
+            </div>
+
+        </div>
+
+
+        <div class="form-actions">
+            <button type="submit" class="btn">Run Report</button>
+        </div>
+
+    </form>
+
+</div>
+
+
+
+<!-- ===================== REPORT SECTION ===================== -->
+
+<div
+    class="report-section"
+    id="reportSection"
+    {% if not show_report %}style="display:none;"{% endif %}
+>
+
+<!-- Header -->
+<div class="report-header">
+
+    <h3 id="reportHeading">Purchase Report (Product Wise)</h3>
+
+    <div class="report-actions">
+
+        <button
+            id="printReport"
+            class="icon-button"
+            title="Print Report"
+            onclick="window.print();"
+        >
+            <i class="fa-solid fa-print"></i>
+        </button>
+
+        <button
+            id="downloadExcel"
+            class="icon-button"
+            title="Download Excel"
+            onclick="exportToExcel();"
+        >
+            <i class="fa-solid fa-file-excel"></i>
+        </button>
+
+    </div>
+
+</div>
+
+
+
+<!-- Applied Filters -->
+
+<div class="report-filters">
+
+    <p>
+        <strong>Product:</strong>
+        <span id="selectedProduct">
+            {% for p in products %}
+                {% if selected_product == p[0]|string %}
+                    {{ p[1] }}
+                {% endif %}
+            {% endfor %}
+        </span>
+    </p>
+
+    <p>
+        <strong>Date From:</strong>
+        <span id="selectedDateFrom">{{ date_from or 'N/A' }}</span>
+    </p>
+
+    <p>
+        <strong>Date To:</strong>
+        <span id="selectedDateTo">{{ date_to or 'N/A' }}</span>
+    </p>
+
+</div>
+
+
+
+<!-- ===================== TABLE ===================== -->
+
+<div class="table-container">
+
+    <table class="styled-table">
+
+        <thead>
+            <tr>
+                <th>RR. No.</th>
+                <th>Date</th>
+                <th>Supplier</th>
+                <th>Quantity</th>
+                <th>Unit Price</th>
+                <th>Discount</th>
+                <th>Total</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            {% set ns = namespace(total_qty=0, total_unit_price=0, total_discount=0, grand_total=0) %}
+
+            {% for row in report_data %}
+
+                {% set ns.total_qty = ns.total_qty + row.Quantity %}
+                {% set ns.total_unit_price = ns.total_unit_price + row.UnitPrice %}
+                {% set ns.total_discount = ns.total_discount + row.DiscountAmount %}
+                {% set ns.grand_total = ns.grand_total + row.Total %}
+
+                <tr>
+                    <td>{{ row.RRNo }}</td>
+                    <td class="date-cell">{{ row.InvoiceDate }}</td>
+                    <td>{{ row.Supplier }}</td>
+                    <td>{{ row.Quantity }}</td>
+                    <td>{{ "{:,.2f}".format(row.UnitPrice) }}</td>
+                    <td>{{ "{:,.2f}".format(row.DiscountAmount) }}</td>
+                    <td>{{ "{:,.2f}".format(row.Total) }}</td>
+                </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+
+        {% if report_data %}
+        <tfoot>
+            <tr>
+
+                <td colspan="3"><strong>Total</strong></td>
+
+                <td>
+                    <strong>{{ ns.total_qty }}</strong>
+                </td>
+
+                <td>
+                    <strong>{{ "{:,.2f}".format(ns.total_unit_price) }}</strong>
+                </td>
+
+                <td>
+                    <strong>{{ "{:,.2f}".format(ns.total_discount) }}</strong> </td>
+
+                <td>
+                    <strong>{{ "{:,.2f}".format(ns.grand_total) }}</strong>
+                </td>
+
+            </tr>
+        </tfoot>
+        {% endif %}
+
+    </table>
+
+</div>
+
+</div>
+
+{% endblock %}
+
+
+
+{% block extra_js %}
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<script src="{{ url_for('static', filename='js/reports.js') }}"></script>
+
+{% endblock %}

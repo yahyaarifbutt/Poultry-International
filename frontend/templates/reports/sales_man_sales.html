@@ -1,0 +1,264 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/reports.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <style>
+        .receipt-section { padding: 20px; background: #fff; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .form-row { display: flex; flex-wrap: wrap; gap: 15px; align-items: flex-end; }
+        .form-group { flex: 1; min-width: 150px; }
+        .form-control { width: 100%; padding: 8px; border: 1px solid #c78b2e; border-radius: 6px; font-size: 14px; }
+        .table-container { overflow-x: auto; }
+        .invoice-range { display: flex; gap: 15px; flex: 1; min-width: 300px; }
+        .invoice-range .form-group { flex: 1; }
+        
+        /* Tfoot Styling */
+        .styled-table tfoot tr { background-color: #f3f3f3; border-top: 2px solid #333; font-weight: bold; }
+        .styled-table tfoot td { padding: 10px; }
+    </style>
+{% endblock %}
+
+{% block content %}
+
+{% if request.args.get('print') == 'true' %}
+<style>
+    /* Hide everything except the actual report */
+    .receipt-section, 
+    .report-actions, 
+    .pagination-container, 
+    header, nav, footer, .sidebar {
+        display: none !important;
+    }
+    
+    /* Expand the report to fit the page */
+    body, .main-content, .report-section, .table-container {
+        padding: 0 !important; margin: 0 !important; width: 100% !important; max-width: 100% !important; box-shadow: none !important; overflow: visible !important; 
+    }
+
+    /* Ensure the table breaks nicely across physical paper pages */
+    .styled-table { page-break-inside: auto; }
+    .styled-table tr { page-break-inside: avoid; page-break-after: auto; }
+</style>
+
+<script>
+    // Automatically trigger print dialog when the full page finishes loading in iframe
+    window.addEventListener('load', function() {
+        window.print();
+        window.onafterprint = function() { window.close(); };
+    });
+</script>
+{% endif %}
+
+<div class="receipt-section">
+    <h3>Sales Man Report</h3>
+    <form action="{{ url_for('sales_man_sales') }}" method="GET">
+        <div class="form-row">
+            
+            <div class="form-group">
+                <label for="salesman">Sales Man:</label>
+                <select id="salesman" name="salesman" class="form-control select2" data-placeholder="Select a Sales Man" required>
+                    <option value="">Select Sales Man</option>
+                    <option value="All" {% if selected_filters.salesman == 'All' %}selected{% endif %}>All Sales Men</option>
+                    {% for s in salesmen %}
+                        <option value="{{ s[0] }}" {% if selected_filters.salesman == s[0]|string %}selected{% endif %}>
+                            {{ s[1] }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="dateRange">Date Range:</label>
+                <select id="dateRange" name="dateRange" class="form-control" onchange="toggleDateInputs()">
+                    <option value="na" {% if selected_filters.dateRange == 'na' %}selected{% endif %}>Select Date Range</option>
+                    <option value="allDates" {% if selected_filters.dateRange == 'allDates' %}selected{% endif %}>All Dates</option>
+                    <option value="today" {% if selected_filters.dateRange == 'today' %}selected{% endif %}>Today</option>
+                    <option value="thisWeek" {% if selected_filters.dateRange == 'thisWeek' %}selected{% endif %}>This Week</option>
+                    <option value="weekToDate" {% if selected_filters.dateRange == 'weekToDate' %}selected{% endif %}>Week-to-Date</option>
+                    <option value="thisMonth" {% if selected_filters.dateRange == 'thisMonth' %}selected{% endif %}>This Month</option>
+                    <option value="monthToDate" {% if selected_filters.dateRange == 'monthToDate' %}selected{% endif %}>Month-to-Date</option>
+                    <option value="lastMonth" {% if selected_filters.dateRange == 'lastMonth' %}selected{% endif %}>Last Month</option>
+                    <option value="lastMonthToDate" {% if selected_filters.dateRange == 'lastMonthToDate' %}selected{% endif %}>Last Month-to-Date</option>
+                    <option value="thisYear" {% if selected_filters.dateRange == 'thisYear' %}selected{% endif %}>This Year</option>
+                    <option value="yearToDate" {% if selected_filters.dateRange == 'yearToDate' %}selected{% endif %}>Year-to-Date</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="dateFrom">Date From:</label>
+                <input type="date" id="dateFrom" name="dateFrom" class="form-control" value="{{ selected_filters.dateFrom if selected_filters.dateFrom != 'N/A' else '' }}">
+            </div>
+            
+            <div class="form-group">
+                <label for="dateTo">Date To:</label>
+                <input type="date" id="dateTo" name="dateTo" class="form-control" value="{{ selected_filters.dateTo if selected_filters.dateTo != 'N/A' else '' }}">
+            </div>
+            
+            <div class="invoice-range">
+                <div class="form-group">
+                    <label for="invoiceFrom">Invoice From:</label>
+                    <input type="text" id="invoiceFrom" name="invoiceFrom" class="form-control" placeholder="e.g., INV001" value="{{ selected_filters.invoiceFrom }}">
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="invoiceTo">Invoice To:</label>
+                <input type="text" id="invoiceTo" name="invoiceTo" class="form-control" placeholder="e.g., INV999" value="{{ selected_filters.invoiceTo }}">
+            </div>
+        </div>
+        
+        <div class="form-actions">
+            <button type="submit" class="btn">Run Report</button>
+        </div>
+    </form>
+</div>
+
+<div class="report-section" id="reportSection" {% if not show_report %}style="display: none;"{% endif %}>
+    <div class="report-header">
+        <h3 id="reportHeading">Sales Man Report</h3>
+        <div class="report-actions">
+            <button id="printReport" class="icon-button" title="Print Report"><i class="fa-solid fa-print"></i></button>
+            <button id="downloadExcel" class="icon-button" title="Download Excel" onclick="exportToExcel();"><i class="fa-solid fa-file-excel"></i></button>
+        </div>
+    </div>
+    
+    <div class="report-filters">
+        <p><strong>Sales Man:</strong> <span id="selectedSalesman">{{ selected_filters.salesman_name }}</span></p>
+        <p><strong>Date From:</strong> <span id="selectedDateFrom">{{ selected_filters.dateFrom }}</span></p>
+        <p><strong>Date To:</strong> <span id="selectedDateTo">{{ selected_filters.dateTo }}</span></p>
+    </div>
+    
+    <div class="table-container">
+    <table class="styled-table">
+        <thead>
+            <tr>
+                <th>Inv. No.</th>
+                <th>Inv Date</th>
+                <th>Customer</th>
+                <th>Item Description</th>
+                <th>Qty</th>
+                <th>Rate</th>
+                <th>GST</th>
+                <th>Amount</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for row in report_data %}
+                <tr>
+                    <td>{{ row['Inv. No.'] }}</td>
+                    <td class="date-cell">{{ row.Date }}</td>
+                    <td>{{ row.Customer }}</td>
+                    <td>{{ row.Products }}</td>
+                    <td>{{ "{:,.2f}".format(row.Qty) }}</td>
+                    <td>{{ "{:,.2f}".format(row.Rate) }}</td>
+                    <td>{{ "{:,.2f}".format(row.GSTAmount) }}</td>
+                    <td>{{ "{:,.2f}".format(row.Amount) }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+
+        {% if page >= total_pages %}
+        <tfoot>
+            <tr>
+                <td colspan="4" style="text-align: right;"><strong>Total</strong></td>
+                <td><strong>{{ "{:,.2f}".format(totals.Qty) }}</strong></td>
+                <td></td> 
+                <td><strong>{{ "{:,.2f}".format(totals.GSTAmount) }}</strong></td>
+                <td><strong>{{ "{:,.2f}".format(totals.Amount) }}</strong></td>
+            </tr>
+        </tfoot>
+        {% endif %}
+    </table>
+</div>
+</div>
+
+{% if total_pages > 1 %}
+<div class="pagination-container" style="justify-content: space-between; display: flex; align-items: center; margin-top: 20px;">
+    <div class="record-info">
+        Showing {{ start_index }} to {{ end_index }} of {{ "{:,}".format(total_records) }}
+    </div>
+
+    <div class="pagination-controls" style="display: flex; align-items: center; gap: 15px;">
+        {% if page > 1 %}
+            <a href="{{ url_for('sales_man_sales', 
+                page=page-1,
+                dateFrom=selected_filters.dateFrom,
+                dateTo=selected_filters.dateTo,
+                salesman=selected_filters.salesman,
+                dateRange=selected_filters.dateRange,
+                invoiceFrom=selected_filters.invoiceFrom,
+                invoiceTo=selected_filters.invoiceTo) }}"
+               class="page-link">← Previous</a>
+        {% endif %}
+
+        <form method="get" action="{{ url_for('sales_man_sales') }}" style="display:flex; align-items:center; gap:6px; margin: 0;">
+            <label for="goto-page-input">Page</label>
+            <input type="number" id="goto-page-input" name="page" value="{{ page }}" min="1" max="{{ total_pages }}" style="width:60px; padding:4px;">
+            <span>of {{ total_pages }}</span>
+
+            <input type="hidden" name="dateFrom" value="{{ selected_filters.dateFrom }}">
+            <input type="hidden" name="dateTo" value="{{ selected_filters.dateTo }}">
+            <input type="hidden" name="salesman" value="{{ selected_filters.salesman }}">
+            <input type="hidden" name="dateRange" value="{{ selected_filters.dateRange }}">
+            <input type="hidden" name="invoiceFrom" value="{{ selected_filters.invoiceFrom }}">
+            <input type="hidden" name="invoiceTo" value="{{ selected_filters.invoiceTo }}">
+            
+            <button type="submit" style="display:none;">Go</button>
+        </form>
+
+        {% if page < total_pages %}
+            <a href="{{ url_for('sales_man_sales', 
+                page=page+1,
+                dateFrom=selected_filters.dateFrom,
+                dateTo=selected_filters.dateTo,
+                salesman=selected_filters.salesman,
+                dateRange=selected_filters.dateRange,
+                invoiceFrom=selected_filters.invoiceFrom,
+                invoiceTo=selected_filters.invoiceTo) }}"
+               class="page-link">Next →</a>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="{{ url_for('static', filename='js/reports.js') }}"></script>
+
+<script>
+    function exportToExcel() {
+        const table = document.querySelector('.styled-table');
+        let csv = [];
+        for (let row of table.rows) {
+            let rowData = [];
+            for (let cell of row.cells) {
+                rowData.push('"' + cell.innerText.replace(/"/g, '""') + '"');
+            }
+            csv.push(rowData.join(','));
+        }
+        const csvContent = csv.join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'Sales_Man_Sales_Report.csv';
+        link.click();
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        // Initialize Select2 explicitly
+        $('.select2').select2({
+            width: '100%'
+        });
+
+        {% if show_report %}
+            document.getElementById('reportSection').style.display = 'block';
+        {% endif %}
+    });
+</script>
+{% endblock %}

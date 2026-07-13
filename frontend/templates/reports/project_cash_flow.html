@@ -1,0 +1,234 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+    
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/reports.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        /* Make Sale Date column a bit wider */
+        .styled-table th:nth-child(1),
+        .styled-table td:nth-child(1) {
+            min-width: 140px;  /* adjust as needed */
+            white-space: nowrap; /* prevent breaking into two lines */
+        }
+
+        /* Expand report container so last columns fit */
+        .report-section {
+            max-width: 1350px; /* was 1200px */
+        }
+
+        /* Add vertical red line after each Rate column */
+.styled-table th:nth-child(3),
+.styled-table td:nth-child(3),
+.styled-table th:nth-child(5),
+.styled-table td:nth-child(5),
+.styled-table th:nth-child(7),
+.styled-table td:nth-child(7),
+.styled-table th:nth-child(9),
+.styled-table td:nth-child(9),
+.styled-table th:nth-child(11),
+.styled-table td:nth-child(11),
+.styled-table th:nth-child(13),
+.styled-table td:nth-child(13),
+.styled-table th:nth-child(15),
+.styled-table td:nth-child(15) {
+    border-right: 2px solid red;
+}
+
+.styled-table tbody tr {
+    border-bottom: 10px solid transparent; /* gap between rows */
+}
+
+    </style>
+{% endblock %}
+
+{% block content %}
+
+<div class="receipt-section">
+    <h3>SalesMan Wise Report1</h3>
+
+    <form action="{{ url_for('project_cash_flow') }}" method="POST">
+
+        <div class="form-row">
+
+            <div class="form-group">
+                <label for="grade">Grade:</label>
+                <select id="grade" name="grade" class="form-control">
+                    <option value="" selected>All Grades</option>
+                    {% for g in grades %}
+                        <option value="{{ g.ParameterID }}">{{ g.ParameterName }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+
+
+            <!-- Date Range Select Bar -->
+            <div class="form-group">
+                <label for="dateRange">Date Range:</label>
+                <select id="dateRange" name="dateRange" class="form-control">
+                    <option value="" disabled selected>Select Date Range</option>
+                    <option value="allDates">All Dates</option>
+                    <option value="today">Today</option>
+                    <option value="thisWeek">This Week</option>
+                    <option value="weekToDate">This Week-to-Date</option>
+                    <option value="thisMonth">This Month</option>
+                    <option value="monthToDate">Month-to-Date</option>
+                    <option value="thisYear">This Year</option>
+                    <option value="yearToDate">Year-to-Date</option>
+                </select>
+            </div>
+
+            <!-- Date From Input -->
+            <div class="form-group">
+                <label for="dateFrom">Date From:</label>
+                <input type="date" id="dateFrom" name="dateFrom" class="form-control">
+            </div>
+
+            <!-- Date To Input -->
+            <div class="form-group">
+                <label for="dateTo">Date To:</label>
+                <input type="date" id="dateTo" name="dateTo" class="form-control">
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn">Run Report</button>
+        </div>
+    </form>
+</div>
+
+<div class="report-section" id="reportSection" {% if report_data %}style="display:block;"{% else %}style="display:none;"{% endif %}>
+
+    <div class="report-header">
+      <h3 id="reportHeading">SalesMan Wise Report</h3> 
+      <div class="report-actions">
+        <button id="printReport" class="icon-button" title="Print Report">
+            <i class="fa-solid fa-print"></i>
+        </button>
+        <button id="downloadExcel" class="icon-button" title="Download Excel">
+            <i class="fa-solid fa-file-excel"></i>
+        </button>
+      </div>
+    </div>
+  
+    <div class="report-filters">
+        {% if selected_grade_name %}
+        <p><strong>Grade:</strong> {{ selected_grade_name }}</p>
+    {% else %}
+        <p><strong>Grade:</strong> All Grades</p>
+    {% endif %}
+        <p><strong>Date From:</strong> <span id="selectedDateFrom">{{ date_from.strftime('%d/%m/%Y') if date_from else 'N/A' }}</span></p>
+<p><strong>Date To:</strong> <span id="selectedDateTo">{{ date_to.strftime('%d/%m/%Y') if date_to else 'N/A' }}</span></p>
+    </div>
+  
+    <div class="table-container">
+        <table class="styled-table">
+            <thead>
+                <tr>
+                    <th>Sale Date</th>
+                    <th>GH_Qty</th>
+                    <th>GH_Rate</th>
+                    <th>NZ_Qty</th>
+                    <th>NZ_Rate</th>
+                    <th>MR_Qty</th>
+                    <th>MR_Rate</th>
+                    <th>GR_Qty</th>
+                    <th>GR_Rate</th>
+                    <th>IM_Qty</th>
+                    <th>IM_Rate</th>
+                    <th>SH_Qty</th>
+                    <th>SH_Rate</th>
+                    <th>TH_Qty</th>
+                    <th>TH_Rate</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if report_data %}
+                    {% for row in report_data %}
+                        <tr>
+                            <td class="date-cell">{{ row.SaleDate }}</td>
+                            <td class="qty-cell">{{ row.GH_Qty|int }}</td>
+                            <td class="rate-cell">{{ row.GH_Rate }}</td>
+
+                            <td class="qty-cell">{{ row.NZ_Qty|int }}</td>
+                            <td class="rate-cell">{{ row.NZ_Rate }}</td>
+
+                            <td class="qty-cell">{{ row.MR_Qty|int }}</td>
+                            <td class="rate-cell">{{ row.MR_Rate }}</td>
+
+                            <td class="qty-cell">{{ row.GR_Qty|int }}</td>
+                            <td class="rate-cell">{{ row.GR_Rate }}</td>
+
+                            <td class="qty-cell">{{ row.IM_Qty|int }}</td>
+                            <td class="rate-cell">{{ row.IM_Rate }}</td>
+
+                            <td class="qty-cell">{{ row.SH_Qty|int }}</td>
+                            <td class="rate-cell">{{ row.SH_Rate }}</td>
+
+                            <td class="qty-cell">{{ row.TH_Qty|int }}</td>
+                            <td class="rate-cell">{{ row.TH_Rate }}</td>
+
+
+
+                        </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="15" class="no-data">No data available in table</td>
+                    </tr>
+                {% endif %}
+            </tbody>
+
+            <tfoot>
+                <tr>
+                    <td><strong>Total</strong></td>
+                    <td colspan="14"></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/reports.js') }}"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+
+    // Handle rate columns
+    document.querySelectorAll(".rate-cell").forEach(cell => {
+        let value = parseFloat(cell.textContent.trim());
+        if (!isNaN(value)) {
+            if (value === 0) {
+                cell.textContent = ""; // hide zeros
+            } else if (Number.isInteger(value)) {
+                cell.textContent = value.toFixed(0); // whole number
+            } else {
+                cell.textContent = value.toFixed(2); // decimals
+            }
+        } else {
+            cell.textContent = "";
+        }
+    });
+
+    // Handle qty columns
+    document.querySelectorAll(".qty-cell").forEach(cell => {
+        let value = parseInt(cell.textContent.trim());
+        if (!isNaN(value)) {
+            if (value === 0) {
+                cell.textContent = ""; // hide zeros
+            } else {
+                cell.textContent = value; // always integer, no decimals
+            }
+        } else {
+            cell.textContent = "";
+        }
+    });
+
+});
+</script>
+{% endblock %}
+

@@ -1,0 +1,2742 @@
+{% extends 'base.html' %}
+
+{% block title %}
+  Sales Receipt
+{% endblock %}
+
+{% block content %}
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+<style>
+
+  /* Heading "Add Sales" styling */
+  h3 {
+        margin-top: 30px; /* Space above heading */
+        font-size: 24px; /* Larger font size for prominence */
+        font-weight: bold;
+        color: #000000c4; /* Matching your secondary color */
+    }
+
+
+
+  /* Add styles for new account dropdown */
+  .form-table td select[name="account_id[]"] {
+      width: 150px;
+      padding: 6px;
+      border: 1px solid #c78b2e;
+      border-radius: 8px;
+      font-size: 13px;
+      text-align: left;
+      box-sizing: border-box;
+  }
+
+  /* Overall styling for the input bar container */
+  .farm-input-container {
+      display: flex;
+      flex-direction: column;
+      margin-bottom: 20px;
+      width: 100%; /* Ensure full width */
+      background-color: #fff;
+      border-radius: 10px;
+      border: 1px solid #ddd;
+      padding: 12px 15px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  }
+
+  /* Table Enhancements */
+  .form-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px; /* Add top margin to separate from receipt section */
+      font-size: 14px;
+  }
+
+  .form-table th, .form-table td {
+      padding: 10px;
+      border: 1px solid #ddd;
+      text-align: center;
+  }
+
+  .form-table th {
+      background-color: #c78b2e;
+      font-weight: bold;
+  }
+
+  /* Section Styling for Receipt Details */
+  .section {
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      padding: 15px;
+      background-color: #fdfdfd;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+      position: relative;
+      overflow: hidden;
+      transition: max-height 0.3s ease, padding 0.3s ease;
+      max-height: 1000px; /* Default max height for open sections */
+  }
+
+  .section-content {
+      margin-top: 20px; /* Extra space after the content */
+  }
+
+  .flex-container {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px; /* Space between columns */
+  }
+
+  .flex-container .section {
+      flex: 1;
+      max-width: 48%; /* Adjust the width of sections */
+      box-sizing: border-box;
+  }
+
+  /* Button styling */
+  .btn {
+      background-color: #9a1f27;
+      color: white;
+      padding: 10px 15px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: background-color 0.3s ease, transform 0.3s ease;
+  }
+
+  .btn:hover {
+      background-color: #7e1921;
+      transform: translateY(-2px);
+  }
+
+  /* Section Styling */
+  .section-heading {
+      font-size: 18px;
+      font-weight: 600;
+      color: #9a1f27;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px;
+      background-color: #f8f8f8;
+      border-radius: 10px;
+      transition: background-color 0.3s ease;
+  }
+
+  .section-heading:hover {
+      background-color: #f2e6da;
+  }
+
+  .section-heading i {
+      transition: transform 0.3s ease;
+  }
+
+  .flex-container {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px; /* Space between columns */
+  }
+
+  .flex-container .section {
+      flex: 1;
+      max-width: 48%; /* Adjust the width of sections */
+      box-sizing: border-box;
+  }
+
+  .section-content {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.4s ease;
+}
+
+.section.open .section-content {
+    max-height: 1000px; /* enough space to show content */
+}
+
+/* Add padding for the header when closed */
+.section.closed {
+    max-height: 70px; /* Just enough for the header */
+    padding: 10px 15px; /* Space for the header */
+    margin: 0;
+    border: none;
+    box-shadow: none;
+}
+
+/* Open section will show content */
+.section.open .section-content {
+    max-height: 1000px; /* enough space to show content */
+}
+
+/* Heading Styling */
+.section-heading {
+    font-size: 18px;
+    font-weight: 600;
+    color: #9a1f27;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px;
+    background-color: #f8f8f8;
+    border-radius: 10px;
+    transition: background-color 0.3s ease;
+}
+
+.section-heading:hover {
+    background-color: #f2e6da;
+}
+
+.section-heading i {
+    transition: transform 0.3s ease;
+}
+
+
+
+  /* Spacing between form groups */
+  .form-group {
+      margin-bottom: 15px; /* Add spacing between each bar */
+  }
+
+  /* Allow form groups to wrap to the next line */
+  .form-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); /* Dynamic columns based on available space */
+      gap: 15px; /* Add space between items */
+  }
+
+  /* Control the width of form groups */
+  .form-group {
+      margin-bottom: 0; /* Remove any extra vertical spacing within the grid */
+  }
+
+  /* Form Group Styling */
+  .form-group label {
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 5px;
+      display: block;
+  }
+
+  .form-control {
+      border: 1px solid #c78b2e;
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 14px;
+      transition: all 0.3s ease;
+  }
+
+  .form-control:focus {
+      border-color: #9a1f27;
+      box-shadow: 0 0 8px rgba(154, 31, 39, 0.3);
+      outline: none;
+  }
+
+  /* Buttons */
+  .btn {
+      background-color: #9a1f27;
+      color: white;
+      padding: 10px 15px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: background-color 0.3s ease, transform 0.3s ease;
+  }
+
+  .btn:hover {
+      background-color: #7e1921;
+      transform: translateY(-2px);
+  }
+
+  /* Hide number input spinners for Chrome, Safari, Edge, Opera */
+input[type=number]::-webkit-inner-spin-button, 
+input[type=number]::-webkit-outer-spin-button { 
+    -webkit-appearance: none; 
+    margin: 0; 
+}
+
+/* Hide number input spinners for Firefox */
+input[type=number] {
+    -moz-appearance: textfield;
+}
+
+
+  /* Table Enhancements */
+  .form-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 20px;
+      font-size: 14px;
+  }
+
+  .form-table th, .form-table td {
+      padding: 10px;
+      border: 1px solid #ddd;
+      text-align: center;
+  }
+
+  .form-table th {
+      background-color: #c78b2e;
+      font-weight: bold;
+  }
+
+  /* Wider Description input */
+  .form-table td input[name="description[]"] {
+      width: 400px; /* Make the Description field wider */
+      padding: 8px;
+      border: 1px solid #c78b2e;
+      border-radius: 8px;
+      font-size: 13px;
+      text-align: left;
+  }
+
+  .form-table td input[name="quantity[]"],
+  .form-table td input[name="rate[]"],
+  .form-table td input[name="sales_tax[]"],  /* Added Sales Tax */
+  .form-table td input[name="discount[]"],
+  .form-table td input[name="subtotal[]"],
+  #grandTotal {
+      width: 70px; /* Keep width consistent */
+      padding: 6px;
+      border: 1px solid #c78b2e;
+      border-radius: 8px;
+      font-size: 13px;
+      text-align: center;
+  }
+
+  .form-table td input[name="tax_amount[]"] {
+      width: 80px;
+      padding: 6px;
+      border: 1px solid #c78b2e;
+      border-radius: 8px;
+      font-size: 13px;
+      text-align: center;
+      background-color: #f5f5f5; /* Light background to show it's read-only */
+      font-weight: bold;
+  }
+
+  /* Adjust width of Subtotal and Grand Total */
+  .form-table td input[name="subtotal[]"],
+  #grandTotal {
+      width: 100px; /* Increase width */
+      padding: 6px;
+      border: 1px solid #2e7d32;
+      border-radius: 8px;
+      font-size: 13px;
+      text-align: center;
+      background-color: #e8f5e9;  /* Soft mint green */
+      color: #333;  /* Darker text for contrast */
+      font-weight: bold;  /* Make text stand out */
+  }
+
+  .form-table td input[name="subtotal[]"]:focus,
+  #grandTotal:focus {
+      background-color: #c8e6c9;  /* Light green on focus */
+      border-color: #1b5e20;  /* Rich green border */
+      box-shadow: 0 0 10px rgba(27, 94, 32, 0.3); /* Subtle green glow */
+      outline: none;  /* Remove default outline */
+  }
+
+  /* Input fields for readonly data (like subtotal and grand total) */
+  .form-table td input[readonly] {
+      background-color: #f5f5f5;
+      color: #555;
+  }
+
+  /* Make Title of Account wider */
+  /* Adjust Title of Account - only wider, not taller */
+  .form-table td input[name="account_title[]"] {
+      width: 600px; /* Wider to allow easy typing */
+      padding: 8px; /* Same padding as before */
+      border: 1px solid #c78b2e;
+      border-radius: 8px;
+      font-size: 13px;
+      text-align: left;
+      height: auto; /* Make sure height remains normal */
+  }
+
+  /* Make A/C No., Debit, and Credit a bit smaller */
+  .form-table td input[name="account_no[]"],
+  .form-table td input[name="debit[]"],
+  .form-table td input[name="credit[]"] {
+      width: 120px; /* Reduced width */
+      padding: 6px;
+      border: 1px solid #c78b2e;
+      border-radius: 8px;
+      font-size: 13px;
+      text-align: center;
+  }
+/* Button styling for Save actions */
+.add-product-button {
+    background-color: #c78b2e;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-size: 14px;
+    cursor: pointer;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    transition: background-color 0.3s ease;
+    min-width: 140px; /* Fixed minimum width for uniformity */
+    flex: none; /* Prevents stretching */
+}
+
+
+.add-product-button:hover {
+    background-color: #9a1f27; /* Secondary color on hover */
+}
+
+/* Optional: Adjust the button container */
+.button-container {
+    margin-top: 20px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 15px; /* Space between the buttons */
+    width: 100%; /* Full width for the container */
+}
+
+#account-entries-table td input[name="discount[]"] {
+  width: 80px;
+  margin: 0 auto;
+}
+
+  .select2-results__option.add-new-option {
+    color: #ff5733 !important;
+    font-weight: 600;
+  }
+
+  .select2-results__option.add-new-option.select2-results__option--highlighted {
+    background-color: #ffe5e0 !important;
+    color: #ff5733 !important;
+  }
+
+  .select2-results__option--highlighted[aria-selected] {
+    background-color: #f6f6f6 !important;
+    color: #333 !important;
+  }
+
+  .select2-container--default .select2-selection--single {
+    height: 38px !important;
+    display: flex;
+    align-items: center;
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+    padding: 6px 12px;
+    background: #fff;
+  }
+
+  .select2-container--default .select2-selection--single .select2-selection__rendered {
+    font-size: 14px;
+    color: #495057;
+  }
+
+  .select2-container {
+    width: 100% !important;
+  }
+  /* Collapsible Section Styling */
+.section {
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  margin-bottom: 20px;
+  padding: 15px;
+  background-color: #fdfdfd;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  transition: all 0.3s ease;
+  overflow: hidden;
+}
+
+/* Collapsed section (only header visible) */
+.section.closed .section-content {
+  max-height: 0;
+  overflow: hidden;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/* Expanded section — grows with content */
+.section.open .section-content {
+  max-height: none; /* <— allows full content height */
+  overflow-y: auto; /* <— enables scrolling if content too tall */
+  padding-top: 15px;
+}
+
+/* Optional: limit extreme height with scroll */
+.section.open .section-content {
+  max-height: 70vh; /* keeps UI tidy but still scrollable */
+}
+.section-content::-webkit-scrollbar {
+  width: 8px;
+}
+.section-content::-webkit-scrollbar-thumb {
+  background-color: #c78b2e;
+  border-radius: 4px;
+}
+.section-content::-webkit-scrollbar-thumb:hover {
+  background-color: #9a1f27;
+}
+  .btn-delete {
+      background-color: transparent;
+      border: none;
+      cursor: pointer;
+      font-size: 16px;
+      color: #9a1f27;
+      transition: transform 0.3s, color 0.2s;
+  }
+  .btn-delete:hover {
+      color: #c00;
+      transform: scale(1.3);
+  }
+  .btn-delete i {
+      font-size: 18px;
+      vertical-align: middle;
+  }
+
+
+
+
+
+/* ───────── RECEIPT TABLE COLUMN WIDTHS ───────── */
+#payment-rows-table {
+    table-layout: fixed; 
+    width: 100%;
+}
+
+/* 1. # column */
+#payment-rows-table th:nth-child(1),
+#payment-rows-table td:nth-child(1) {
+    width: 3%;
+    min-width: 40px;
+}
+
+/* 2. Date column (Increased to fit DD/MM/YYYY properly) */
+#payment-rows-table th:nth-child(2),
+#payment-rows-table td:nth-child(2) {
+    width: 11%;
+    min-width: 115px;
+}
+
+/* 3. Supplier column */
+#payment-rows-table th:nth-child(3),
+#payment-rows-table td:nth-child(3) {
+    width: 14%;
+    min-width: 140px;
+}
+
+/* 4. Description column */
+#payment-rows-table th:nth-child(4),
+#payment-rows-table td:nth-child(4) {
+    width: 13%;
+    min-width: 130px;
+}
+
+/* 5. Location column */
+#payment-rows-table th:nth-child(5),
+#payment-rows-table td:nth-child(5) {
+    width: 15%;
+    min-width: 150px;
+}
+
+/* 6. Payment Mode (Increased to fit "PAYMENT MODE") */
+#payment-rows-table th:nth-child(6),
+#payment-rows-table td:nth-child(6) {
+    width: 10%;
+    min-width: 130px;
+}
+
+/* 7. Bank column (Reduced to compensate) */
+#payment-rows-table th:nth-child(7),
+#payment-rows-table td:nth-child(7) {
+    width: 15%;
+    min-width: 150px;
+}
+
+/* 8. Amount column */
+#payment-rows-table th:nth-child(8),
+#payment-rows-table td:nth-child(8) {
+    width: 11%;
+    min-width: 110px;
+}
+
+/* 9. Action column (Increased to fit "ACTION") */
+#payment-rows-table th:nth-child(9),
+#payment-rows-table td:nth-child(9) {
+    width: 6%;
+    min-width: 65px;
+}
+
+/* Prevent input/select overflow */
+#payment-rows-table td {
+    overflow: hidden;
+}
+
+/* Expand fields inside wider columns */
+#payment-rows-table td input[name="description[]"],
+#payment-rows-table td input[name="line_item_date[]"],
+#payment-rows-table td input[name="amount[]"] {
+    width: 100%;
+}
+
+#payment-rows-table td select.supplier-select2,
+#payment-rows-table td select.select2-bank,
+#payment-rows-table td select.select2-vicinity,
+#payment-rows-table td select.payment-mode {
+    width: 100% !important;
+}
+
+/* Prevent input/select overflow */
+#payment-rows-table td {
+    overflow: hidden;
+}
+
+/* Expand fields inside wider columns */
+#payment-rows-table td input[name="description[]"] {
+    width: 100%;
+}
+
+#payment-rows-table td select.customer-select2,
+#payment-rows-table td select.bank-select2,
+#payment-rows-table td select.select2-vicinity {
+    width: 100% !important;
+}
+
+#receiptGrandTotal {
+    width: 90px !important;
+    padding: 6px !important;
+}
+
+</style>
+
+<style>
+  .att-wrap{ grid-column: 1 / -1; width:100%; }
+
+  #rpAttachmentsPreview{
+    display:grid;
+    grid-template-columns: repeat(3, minmax(180px, 1fr));
+    gap:12px;
+    align-items:start;
+    width:100%;
+  }
+  @media (max-width: 992px){
+    #rpAttachmentsPreview{ grid-template-columns: repeat(2, minmax(180px, 1fr)); }
+  }
+  @media (max-width: 576px){
+    #rpAttachmentsPreview{ grid-template-columns: 1fr; }
+  }
+
+  .rp-att-card{
+    border:1px solid #ddd;
+    border-radius:10px;
+    padding:10px;
+    background:#fff;
+    box-shadow:0 2px 8px rgba(0,0,0,0.06);
+    min-width:0;
+  }
+  .rp-att-name{
+    font-size:12px;
+    color:#333;
+    margin-bottom:8px;
+    word-break:break-word;
+    min-height:32px;
+  }
+  .rp-att-thumb{
+    width:100%;
+    height:90px;
+    border-radius:8px;
+    border:1px solid #eee;
+    background:#fafafa;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+    cursor: zoom-in;
+  }
+  .rp-att-thumb img{
+    width:100%;
+    height:100%;
+    object-fit: contain; /* ✅ show full image */
+    display:block;
+  }
+  .rp-att-badge{
+    font-size:12px;
+    font-weight:700;
+    padding:6px 10px;
+    border-radius:8px;
+    background:#eee;
+    color:#555;
+  }
+  .rp-att-actions{
+    display:flex;
+    gap:8px;
+    margin-top:10px;
+  }
+  .rp-att-actions button{
+    flex:1;
+    background:#9a1f27;
+    color:#fff;
+    border:none;
+    border-radius:8px;
+    padding:8px 0;
+    cursor:pointer;
+  }
+  .rp-att-actions button:disabled{
+    opacity:.5;
+    cursor:not-allowed;
+  }
+  .rp-att-actions .danger{ background:#c00; }
+</style>
+<style>
+  .rp-att-grid{
+    display:grid;
+    grid-template-columns: repeat(3, minmax(180px, 1fr));
+    gap:12px;
+  }
+  @media (max-width: 992px){
+    .rp-att-grid{ grid-template-columns: repeat(2, minmax(180px, 1fr)); }
+  }
+  @media (max-width: 576px){
+    .rp-att-grid{ grid-template-columns: 1fr; }
+  }
+
+
+  /* Sale Status (Hold / Post) */
+.sale-status-container {
+    display: flex;
+    gap: 25px;
+    margin: 15px 0 25px 0;
+    padding: 12px 20px;
+    background: #ffffff;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    width: fit-content;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+}
+
+.sale-status-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #4a4a4a;
+    cursor: pointer;
+    position: relative;
+}
+
+/* Hide default radio */
+.sale-status-option input {
+    display: none;
+}
+
+/* Custom radio look */
+.custom-radio {
+    width: 18px;
+    height: 18px;
+    border: 2px solid #c78b2e;
+    border-radius: 50%;
+    display: inline-block;
+    position: relative;
+}
+
+/* Selected state */
+.sale-status-option input:checked + .custom-radio::after {
+    content: '';
+    width: 10px;
+    height: 10px;
+    background: #c78b2e;
+    border-radius: 50%;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+}
+
+/* Binds table container structure to avoid layout breaks on validation shifts */
+  .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      max-width: 100%;
+      display: block;
+      -webkit-overflow-scrolling: touch;
+      margin-top: 20px;
+      margin-bottom: 20px;
+      border-radius: 8px;
+      border: 1px solid #ddd;
+  }
+
+  /* Keeps table column distribution absolute and scalable */
+  #payment-rows-table {
+      table-layout: fixed; 
+      width: 100%;
+      min-width: 1000px; /* Binds exact row proportions securely */
+  }
+</style>
+
+{# receipt_purchase.html (updated) #}
+
+<h3>
+    {% if view_mode %}
+        View Bill Payments
+    {% elif edit_mode %}
+        Edit Bill Payments
+    {% else %}
+        Bill Payments
+    {% endif %}
+</h3>
+
+
+{# If view_mode is True we will render inputs as readonly/disabled #}
+<form
+  id="receiptPurchaseForm"
+  {% if edit_mode %}
+    action="{{ url_for('edit_receipt_purchase', voucher_no=voucher_no) }}"
+    method="POST"
+    enctype="multipart/form-data"
+  {% elif not view_mode %}
+    action="{{ url_for('receipt_purchase') }}"
+    method="POST"
+    enctype="multipart/form-data"
+  {% else %}
+    onsubmit="return false;"
+  {% endif %}
+>
+
+
+
+<div class="sale-status-container" style="margin:12px 0;">
+    <label class="sale-status-option">
+        <input type="radio"
+               name="payable_status"
+               value="9101"
+               {% if payable_status_id == 9101 or payable_status_id is not defined %}checked{% endif %}
+               {% if view_mode %}disabled{% endif %}>
+        <span class="custom-radio"></span>
+        Hold
+    </label>
+
+    <label class="sale-status-option">
+        <input type="radio"
+               name="payable_status"
+               value="9100"
+               {% if payable_status_id == 9100 %}checked{% endif %}
+               {% if view_mode %}disabled{% endif %}>
+        <span class="custom-radio"></span>
+        Post
+    </label>
+</div>
+
+
+
+
+
+<div class="flex-container">
+
+    <div class="section open" id="payment-details-section">
+        <div class="section-heading" onclick="toggleSection('payment-details-section')">
+            <span>Payment Details</span>
+            <i class="fas fa-chevron-down"></i>
+        </div>
+
+        <div class="section-content">
+            <div class="form-row">
+
+               <div class="form-group">
+                <label>Voucher No:<span style="color:red">*</span></label>
+                {# If it's edit/view mode, show the number. Otherwise, show it's auto-generated #}
+                <input type="text"
+                      id="voucherNo"
+                      name="voucherNo"
+                      class="form-control"
+                      value="{% if edit_mode or view_mode %}{{ voucher_no }}{% else %}[Auto-Generated on Save]{% endif %}"
+                      readonly>
+            </div>
+
+            <div class="form-group">
+              <label>Voucher Date:<span style="color:red">*</span></label>
+              <input type="text"
+                    id="voucherDate"
+                    name="voucherDate"
+                    class="form-control"
+                    value="{{ voucher_date or '' }}"
+                    required
+                    placeholder="DD/MM/YYYY"
+                    {% if view_mode %}readonly{% endif %}>
+              <div id="voucherDateError" class="invalid-feedback" style="visibility: hidden; color: red; font-size: 12px; min-height: 18px; margin-top: 4px;"></div>
+          </div>
+
+
+
+                <div class="form-group att-wrap">
+  <label>Attachments (images/PDF)</label>
+
+  {% if not view_mode %}
+    <input
+      type="file"
+      id="rpAttachments"
+      name="attachments"
+      class="form-control"
+      accept="image/*,application/pdf"
+      multiple
+    />
+
+    <small style="display:block;margin-top:6px;color:#666;">
+      Tip: select multiple files at once, then use ← → to reorder. Click thumbnail to zoom.
+    </small>
+
+    <div id="rpAttachmentsPreview" style="margin-top:10px;"></div>
+
+{% else %}
+  {# ✅ VIEW MODE: show saved attachments from DB #}
+  {% if attachments and attachments|length %}
+    <div id="rpSavedAttachments" style="margin-top:10px;">
+      <div class="rp-att-grid">
+        {% for a in attachments %}
+          {% set mt = (a.MimeType or '')|lower %}
+
+          <div class="rp-att-card">
+            <div class="rp-att-name">{{ a.FileName or 'Attachment' }}</div>
+
+            <div class="rp-att-thumb"
+                 data-url="{{ a.inline_url }}"
+                 data-type="{{ mt }}">
+              {% if mt.startswith('image/') %}
+                <img src="{{ a.inline_url }}" alt="{{ a.FileName or 'Image' }}">
+              {% else %}
+                <div class="rp-att-badge">PDF</div>
+              {% endif %}
+            </div>
+
+            <div class="rp-att-actions">
+              <a class="btn btn-sm btn-primary" href="{{ a.inline_url }}" target="_blank">View</a>
+              <a class="btn btn-sm btn-secondary" href="{{ a.download_url }}">Download</a>
+            </div>
+          </div>
+
+        {% endfor %}
+      </div>
+    </div>
+  {% else %}
+    <div class="text-muted" style="margin-top:6px;">No attachments.</div>
+  {% endif %}
+{% endif %}
+
+</div>
+
+
+            </div>
+        </div>
+    </div>
+
+</div>
+
+
+
+<h3>Payment Entries</h3>
+
+<div class="table-scroll">
+<table class="form-table" id="payment-rows-table">
+    <thead>
+        <tr>
+            <th>#</th>
+            <th>Date</th> <th>Supplier</th>
+            <th>Description</th>
+            <th>Location</th>
+            <th>Payment Mode</th>
+            <th>Bank</th>
+            <th>Amount</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+
+    <tbody id="payment-rows-body">
+
+        {% if rows %}
+            {% for r in rows %}
+            <tr class="payment-row">
+                <td class="row-number">
+                    {{ loop.index }}
+                    <input type="hidden" name="payable_id[]" value="{{ r.payable_id or '' }}">
+                </td>
+
+                <td>
+                    <input type="text" name="line_item_date[]" class="form-control line-item-date"
+                           value="{{ r.line_item_date or '' }}" placeholder="DD/MM/YYYY" required
+                           {% if view_mode %}readonly{% endif %}>
+                    <div class="row-date-error" style="visibility: hidden; color: red; font-size: 11px; text-align: center; min-height: 14px; margin-top: 2px; white-space: nowrap;"></div>
+                </td>
+
+                <td>
+                    <select name="supplier_id[]" class="form-control supplier-select2"
+                            {% if view_mode %}disabled{% endif %} required>
+                        <option value="">Select Supplier</option>
+                        {% for id, name in suppliers %}
+                            <option value="{{ id }}"
+                              {% if id|string == r.supplier_id|string %}selected{% endif %}>
+                              {{ name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </td>
+
+                <td>
+                    <input type="text" name="description[]" class="form-control"
+                           value="{{ r.description or '' }}"
+                           {% if view_mode %}readonly{% endif %}>
+                </td>
+
+                <td>
+                    <select name="vicinity_id[]" class="form-control select2-vicinity"
+                            {% if view_mode %}disabled{% endif %}>
+                        <option value="">-- Select Location --</option>
+                        {% for vid, vname in vicinities %}
+                            <option value="{{ vid }}"
+                              {% if vid|string == r.vicinity_id|string %}selected{% endif %}>
+                              {{ vname }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </td>
+
+                <td>
+                    <select name="payment_mode[]" class="form-control payment-mode"
+                        {% if view_mode %}disabled{% endif %}>
+                        <option value="cash" {% if r.payment_mode == 'cash' %}selected{% endif %}>Cash</option>
+                        <option value="bank" {% if r.payment_mode == 'bank' %}selected{% endif %}>Bank</option>
+                    </select>
+
+                </td>
+
+                <td>
+                    <select name="bank_id[]" class="form-control select2-bank"
+                        {% if view_mode %}disabled{% endif %}>
+                        <option value="">Select Bank</option>
+                        {% for b_id, b_name in banks %}
+                            <option value="{{ b_id }}"
+                              {% if b_id|string == r.bank_id|string %}selected{% endif %}>
+                              {{ b_name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+
+                  
+                </td>
+
+                <td>
+                    <input type="number" name="amount[]" class="form-control amount-input"
+                           step="0.01" required
+                           value="{{ '%.2f'|format(r.amount or 0) }}"
+                           {% if view_mode %}readonly{% endif %}>
+                </td>
+
+                <td>
+                    {% if not view_mode and not edit_mode %}
+                        <button type="button" class="btn-delete" onclick="deleteRow(this)">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    {% else %}
+                        <button type="button" class="btn-delete" disabled title="Not allowed">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+
+        {% else %}
+            <tr class="payment-row">
+                <td class="row-number">
+                    1
+                    <input type="hidden" name="payable_id[]" value="">
+                </td>
+
+                <td>
+                    <input type="text" name="line_item_date[]" class="form-control line-item-date" required>
+                    <div class="row-date-error" style="visibility: hidden; color: red; font-size: 11px; text-align: center; min-height: 14px; margin-top: 2px; white-space: nowrap;"></div>
+                </td>
+
+                <td>
+                    <select name="supplier_id[]" class="form-control supplier-select2" required>
+                        <option value="">Select Supplier</option>
+                        {% for id, name in suppliers %}
+                            <option value="{{ id }}">{{ name }}</option>
+                        {% endfor %}
+                    </select>
+                </td>
+
+                <td><input type="text" name="description[]" class="form-control"></td>
+
+                <td>
+                    <select name="vicinity_id[]" class="form-control select2-vicinity">
+                        <option value="">-- Select Location --</option>
+                        {% for vid, vname in vicinities %}
+                            <option value="{{ vid }}">{{ vname }}</option>
+                        {% endfor %}
+                    </select>
+                </td>
+
+                <td>
+                    <select name="payment_mode[]" class="form-control payment-mode">
+                        <option value="cash" selected>Cash</option>
+                        <option value="bank">Bank</option>
+                    </select>
+                </td>
+
+                <td>
+                    <select name="bank_id[]" class="form-control select2-bank">
+                        <option value="">Select Bank</option>
+                        {% for b_id, b_name in banks %}
+                            <option value="{{ b_id }}">{{ b_name }}</option>
+                        {% endfor %}
+                    </select>
+                </td>
+
+                <td>
+                    <input type="number" name="amount[]" class="form-control amount-input"
+                           step="0.01" required>
+                </td>
+
+                <td>
+                    <button type="button" class="btn-delete" onclick="deleteRow(this)">
+                        <i class="fas fa-trash-alt"></i>
+                    </button>
+                </td>
+            </tr>
+        {% endif %}
+
+    </tbody>
+
+    <tfoot>
+        <tr>
+            <td colspan="7" style="text-align:right;font-weight:bold;">Grand Total:</td>
+            <td>
+                <input type="number" id="paymentGrandTotal"
+                       class="form-control" readonly>
+            </td>
+            <td></td>
+        </tr>
+    </tfoot>
+</table>
+</div>
+
+{% if not view_mode and not edit_mode %}
+<div class="button-container">
+    <button type="button" class="add-product-button" onclick="addPaymentRow()">Add Row</button>
+</div>
+{% endif %}
+
+
+<div class="button-container" style="margin-top:16px; flex-direction:column; align-items:flex-end;">
+
+    {% if not edit_mode and not view_mode %}
+    <small id="draftStatus"
+           style="display:block; margin-bottom:10px; font-weight:600; color:#777;">
+    </small>
+    {% endif %}
+
+    <div style="display:flex; gap:15px; justify-content:flex-end; width:100%;">
+        {% if edit_mode %}
+            <button type="submit" class="add-product-button disable-on-click">
+                Update
+            </button>
+
+        {% elif not view_mode %}
+            <button type="submit" name="action" value="save_new" class="add-product-button disable-on-click">
+                Save & New
+            </button>
+
+            <button type="submit" name="action" value="save_close" class="add-product-button disable-on-click">
+                Save & Close
+            </button>
+
+            <button type="submit" name="action" value="save_print" class="add-product-button disable-on-click">
+                Save & Print
+            </button>
+
+            <button type="button"
+                    class="add-product-button"
+                    style="background:#b00020;"
+                    onclick="discardReceiptPurchaseDraftAndReset()">
+                Discard Draft
+            </button>
+
+        {% else %}
+            <a href="{{ url_for('purchase_bill_list') }}" class="add-product-button">
+                Back to List
+            </a>
+        {% endif %}
+    </div>
+</div>
+
+</form>
+  <script>
+    // Handle form submission lifecycle (Double submit prevention & field preservation)
+    const forms = document.querySelectorAll('form');
+    
+    forms.forEach(form => {
+        form.addEventListener('submit', function() {
+            // CRITICAL FIX: Temporarily re-enable bank fields so they send empty strings 
+            // instead of being omitted entirely, keeping your backend arrays perfectly mapped.
+            this.querySelectorAll('.select2-bank').forEach(select => {
+                select.disabled = false; 
+            });
+
+            const buttons = this.querySelectorAll('.disable-on-click');
+            buttons.forEach(btn => {
+                btn.innerText = 'Processing...';
+                setTimeout(() => {
+                    btn.style.pointerEvents = 'none';
+                    btn.disabled = true;
+                }, 0);
+            });
+        });
+    });
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const tbody = document.getElementById("payment-rows-body");
+    if (!tbody) return;
+
+    // Normalizes row element dates into strict DD/MM/YYYY formatting
+    function formatLineItemDate(val) {
+        val = val.trim();
+        if (!val) return val;
+
+        if (/^\d{2}\/\d{2}\/\d{4}$/.test(val)) return val;
+
+        let m = val.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/);
+        if (m) {
+            let year = m[1];
+            let month = m[2].padStart(2, '0');
+            let day = m[3].padStart(2, '0');
+            return `${day}/${month}/${year}`;
+        }
+
+        let digits = val.replace(/\D/g, '');
+        if (digits.length === 6) {
+            let day = digits.substring(0, 2);
+            let month = digits.substring(2, 4);
+            let year = digits.substring(4, 6);
+            year = parseInt(year) < 50 ? "20" + year : "19" + year;
+            return `${day}/${month}/${year}`;
+        } else if (digits.length === 8) {
+            let day = digits.substring(0, 2);
+            let month = digits.substring(2, 4);
+            let year = digits.substring(4, 8);
+            return `${day}/${month}/${year}`;
+        }
+        
+        return val;
+    }
+
+    // Comprehensive real-time table cell date validation module
+    function validateRowDate(inputEl) {
+        const value = inputEl.value.trim();
+        const cell = inputEl.closest('td');
+        const errorEl = cell.querySelector('.row-date-error');
+        
+        if (value === "") {
+            showRowError(inputEl, errorEl, "Required.");
+            return false;
+        }
+
+        const parts = value.split("/");
+        if (parts.length !== 3) {
+            showRowError(inputEl, errorEl, "Format error.");
+            return false;
+        }
+
+        const day = parseInt(parts[0], 10);
+        const month = parseInt(parts[1], 10);
+        const year = parseInt(parts[2], 10);
+
+        if (month < 1 || month > 12) {
+            showRowError(inputEl, errorEl, "Month 01-12.");
+            return false;
+        }
+
+        const enteredDate = new Date(year, month - 1, day);
+        const today = new Date();
+        today.setHours(0,0,0,0);
+
+        if (enteredDate.getDate() !== day || enteredDate.getMonth() !== month - 1 || enteredDate.getFullYear() !== year) {
+            showRowError(inputEl, errorEl, "Invalid date.");
+            return false;
+        }
+
+        if (enteredDate > today) {
+            showRowError(inputEl, errorEl, "Future date.");
+            return false;
+        }
+
+        hideRowError(inputEl, errorEl);
+        return true;
+    }
+
+    function showRowError(inputEl, errorEl, msg) {
+        if (errorEl) {
+            errorEl.innerText = msg;
+            errorEl.style.visibility = "visible";
+        }
+        inputEl.classList.add("is-invalid");
+    }
+
+    function hideRowError(inputEl, errorEl) {
+        if (errorEl) {
+            errorEl.style.visibility = "hidden";
+            errorEl.innerText = "";
+        }
+        inputEl.classList.remove("is-invalid");
+    }
+
+    tbody.addEventListener("focusout", function (e) {
+        if (e.target.classList.contains("line-item-date")) {
+            e.target.value = formatLineItemDate(e.target.value);
+            validateRowDate(e.target);
+        }
+    });
+
+    tbody.addEventListener("keydown", function (e) {
+        if (e.target.classList.contains("line-item-date")) {
+            if (e.key === "Tab" || e.key === "Enter") {
+                e.target.value = formatLineItemDate(e.target.value);
+                if (!validateRowDate(e.target)) {
+                    e.preventDefault();
+                    setTimeout(() => e.target.focus(), 0);
+                }
+            }
+        }
+    });
+});
+</script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // Global row Select2 component configuration 
+    if (typeof $ === 'function' && $.fn && $.fn.select2) {
+        $('.supplier-select2').select2({ placeholder: 'Select Supplier', allowClear: true, width: '100%' });
+        $('.select2-bank').select2({ placeholder: 'Select Bank', allowClear: true, width: '100%' });
+        $('.select2-vicinity').select2({ placeholder: '-- Select Location --', allowClear: true, width: '100%' });
+    }
+
+    // Initialize layout calculations on load
+    calculateGrandTotal();
+    document.querySelectorAll('.amount-input').forEach(function(inp){
+        inp.addEventListener('input', calculateGrandTotal);
+    });
+});
+</script>
+
+<script>
+  // Collapsible section panel handler
+  function toggleSection(sectionId) {
+    const section = document.getElementById(sectionId);
+    const icon    = section.querySelector('.section-heading i');
+    const isOpen  = section.classList.contains('open');
+
+    section.classList.toggle('open', !isOpen);
+    section.classList.toggle('closed', isOpen);
+    icon.classList.toggle('fa-chevron-down', !isOpen);
+    icon.classList.toggle('fa-chevron-up', isOpen);
+  }
+</script>
+
+<script>
+  function fmt(n) {
+    return Number(n).toFixed(2);
+  }
+
+  function dueDays(billIso) {
+    if (!billIso) return "";
+    const bill  = new Date(billIso);
+    const today = new Date();
+    return Math.floor((today - bill) / (1000 * 60 * 60 * 24));
+  }
+
+  // Live supplier balance and pending ledger data mapping
+  function loadDueBills(partnerId) {
+    const tbody = document.getElementById('account-entries');
+    if (!tbody) return;
+
+    tbody.innerHTML = '';
+
+    const resetTotals = () => {
+      const elDisc  = document.getElementById('total-discount');
+      const elOrig  = document.getElementById('total-original-amount');
+      const elOpen  = document.getElementById('total-open-balance');
+      if (elDisc) elDisc.textContent = "0.00";
+      if (elOrig) elOrig.textContent = "0.00";
+      if (elOpen) elOpen.textContent = "0.00";
+    };
+
+    if (!partnerId) {
+      resetTotals();
+      return;
+    }
+
+    fetch(`/receipt_purchase/due/${partnerId}`)
+      .then(resp => resp.json())
+      .then(dues => {
+        if (!dues || dues.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="7" style="text-align:center">No pending Bills</td></tr>`;
+          resetTotals();
+          return;
+        }
+
+        let sumDisc = 0, sumOrig = 0, sumBal = 0;
+
+        dues.forEach(d => {
+          sumDisc += d.discount;
+          sumOrig += d.original_amount;
+          sumBal  += d.open_balance;
+
+          const tr = document.createElement('tr');
+          tr.style.cursor = 'pointer';
+          tr.innerHTML = `
+            <td>${d.bill_no}</td>
+            <td>${d.rr_no}</td>
+            <td>${d.bill_date}</td>
+            <td>${dueDays(d.bill_date)}</td>
+            <td>${fmt(d.discount)}</td>
+            <td>${fmt(d.original_amount)}</td>
+            <td>${fmt(d.open_balance)}</td>
+          `;
+          tr.addEventListener('click', () => {
+            window.open(`/view_purchase/${d.PurchaseID}`, '_blank');
+          });
+
+          tbody.appendChild(tr);
+        });
+
+        const elDisc  = document.getElementById('total-discount');
+        const elOrig  = document.getElementById('total-original-amount');
+        const elOpen  = document.getElementById('total-open-balance');
+        if (elDisc) elDisc.textContent  = fmt(sumDisc);
+        if (elOrig) elOrig.textContent  = fmt(sumOrig);
+        if (elOpen) elOpen.textContent  = fmt(sumBal);
+      })
+      .catch(err => {
+        console.error("Error loading due purchases:", err);
+        resetTotals();
+      });
+  }
+
+  $(document).ready(function () {
+    $('#customerName').on('change', function () {
+      const partnerId = $(this).val();
+      loadDueBills(partnerId);
+    });
+  });
+</script>
+
+<script>
+  // Asynchronous voucher uniqueness lookups
+  const voucherInput = document.getElementById('voucherNo');
+  if (voucherInput) {
+    const feedback = document.createElement('div');
+    feedback.style.color = '#c00';
+    feedback.style.marginTop = '4px';
+    voucherInput.parentNode.appendChild(feedback);
+
+    let lastChecked = '';
+    voucherInput.addEventListener('blur', async () => {
+      const v = voucherInput.value.trim();
+      if (!v || v === lastChecked) return;
+      lastChecked = v;
+      feedback.textContent = 'Checking…';
+
+      try {
+        const resp = await fetch(
+          `{{ url_for('validate_voucher') }}?voucherNo=${encodeURIComponent(v)}`,
+          { credentials: 'same-origin' }
+        );
+        const json = await resp.json();
+        if (resp.ok && json.unique) {
+          feedback.style.color = 'green';
+          feedback.textContent = '✓ This Voucher No is available.';
+        } else {
+          feedback.style.color = '#c00';
+          feedback.textContent = json.message || 'Already taken.';
+        }
+      } catch (err) {
+        feedback.style.color = '#c00';
+        feedback.textContent = 'Error checking voucher.';
+        console.error(err);
+      }
+    });
+  }
+</script>
+
+<script>
+  $(document).ready(function () {
+    function formatSelectOption(data) {
+      if (!data.id) return data.text;
+      if (data.id === 'add-new') {
+        return $('<span class="select2-results__option add-new-option">+ Add New</span>');
+      }
+      return data.text;
+    }
+
+    $('#customerName').select2({
+      placeholder: "Select a supplier",
+      allowClear: true,
+      width: 'resolve',
+      templateResult: formatSelectOption
+    });
+  });
+</script>
+
+<script>
+  // --- ROW HANDLING FOR PAYMENT ENTRIES ---
+
+  function addPaymentRow() {
+      const tbody = document.getElementById('payment-rows-body');
+      const templateRow = tbody.rows[0];
+      const newRow = templateRow.cloneNode(true);
+
+      // Clean up Select2 artifacts strictly on the clone layout tree
+      newRow.querySelectorAll('.select2-container').forEach(x => x.remove());
+      newRow.querySelectorAll('[data-select2-id]').forEach(el => el.removeAttribute('data-select2-id'));
+      newRow.querySelectorAll('select').forEach(sel => {
+          sel.classList.remove('select2-hidden-accessible');
+          sel.removeAttribute('data-select2-id');
+          sel.removeAttribute('tabindex');
+          sel.removeAttribute('aria-hidden');
+          sel.style.display = '';
+      });
+
+      // Clear explicit data inputs AND hidden database IDs
+      newRow.querySelectorAll('input').forEach(inp => {
+          if (inp.type === 'text' || inp.type === 'number' || inp.name === 'payable_id[]') {
+              inp.value = '';
+          }
+      });
+
+      // Reset layer shifts and status tracking for target structural elements
+      newRow.querySelectorAll('.row-date-error').forEach(err => {
+          err.style.visibility = 'hidden';
+          err.innerText = '';
+      });
+      newRow.querySelectorAll('.line-item-date').forEach(inp => {
+          inp.classList.remove('is-invalid');
+      });
+
+      // Default contextual dates for new line items
+      const today = new Date();
+      const dd = String(today.getDate()).padStart(2, '0');
+      const mm = String(today.getMonth() + 1).padStart(2, '0');
+      const yyyy = today.getFullYear();
+      const dateInput = newRow.querySelector('.line-item-date');
+      if (dateInput) {
+          dateInput.value = `${dd}/${mm}/${yyyy}`;
+      }
+
+      newRow.querySelectorAll('select').forEach(sel => {
+          if (sel.name === 'payment_mode[]') {
+              sel.value = 'cash';
+          } else {
+              sel.value = '';
+          }
+      });
+
+      const bankSelect = newRow.querySelector('.select2-bank');
+      if (bankSelect) {
+          bankSelect.disabled = true;
+      }
+
+      tbody.appendChild(newRow);
+      updateRowNumbers();
+
+      if (typeof $ === 'function' && $.fn && $.fn.select2) {
+          $(newRow).find('.supplier-select2').select2({ placeholder: 'Select Supplier', allowClear: true, width: '100%' });
+          $(newRow).find('.select2-bank').select2({ placeholder: 'Select Bank', allowClear: true, width: '100%' });
+          $(newRow).find('.select2-vicinity').select2({ placeholder: '-- Select Location --', allowClear: true, width: '100%' });
+      }
+  }
+
+  function deleteRow(btn) {
+      const row = btn.closest('tr');
+      const tbody = document.getElementById('payment-rows-body');
+      if (tbody.rows.length > 1) {
+          row.remove();
+          updateRowNumbers();
+          calculateGrandTotal();
+      }
+  }
+
+  function updateRowNumbers() {
+      document.querySelectorAll('#payment-rows-body .row-number')
+          .forEach((td, i) => {
+              // Extract text content safely around internal hidden inputs
+              const textNode = Array.from(td.childNodes).find(node => node.nodeType === Node.TEXT_NODE);
+              if (textNode) textNode.textContent = (i + 1) + " ";
+          });
+  }
+
+  function calculateGrandTotal() {
+      let total = 0;
+      document.querySelectorAll('input[name="amount[]"]').forEach(inp => {
+          total += parseFloat(inp.value) || 0;
+      });
+
+      const totalInput = document.getElementById('paymentGrandTotal');
+      if (totalInput) {
+          totalInput.value = total.toFixed(2);
+      }
+
+      if (window.receiptPurchaseDraftReady === true && typeof window.forceReceiptPurchaseDraftSave === "function") {
+          window.forceReceiptPurchaseDraftSave();
+      }
+  }
+
+  // Authoritative handler for Cash vs Bank state configurations
+  document.addEventListener('change', e => {
+      if (e.target.classList.contains('payment-mode')) {
+          const selectMode = e.target.value;
+          const row = e.target.closest('tr');
+          const bankField = row.querySelector('.select2-bank');
+          if (!bankField) return;
+
+          if (selectMode === 'bank') {
+              bankField.disabled = false;
+              if (window.jQuery && $(bankField).data('select2')) {
+                  $(bankField).prop('disabled', false).trigger('change.select2');
+              }
+          } else {
+              bankField.disabled = true;
+              bankField.value = '';
+              if (window.jQuery && $(bankField).data('select2')) {
+                  $(bankField).val('').trigger('change.select2');
+                  $(bankField).prop('disabled', true).trigger('change.select2');
+              }
+          }
+      }
+  });
+
+  document.addEventListener('input', e => {
+      if (e.target.name === 'amount[]') calculateGrandTotal();
+  });
+</script>
+
+<script>
+  // Auto-set today's date for Voucher Date and any blank line item dates on load
+  window.addEventListener('DOMContentLoaded', () => {
+    const voucherInput = document.getElementById('voucherDate');
+    
+    // 1. Populate voucher date if empty
+    if (voucherInput && !voucherInput.value) {
+        const today = new Date();
+        const dd = String(today.getDate()).padStart(2, '0');
+        const mm = String(today.getMonth() + 1).padStart(2, '0');
+        const yyyy = today.getFullYear();
+        voucherInput.value = `${dd}/${mm}/${yyyy}`;
+    }
+
+    // 2. Look through table body rows and fill blank date inputs with DD/MM/YYYY
+    document.querySelectorAll('#payment-rows-body .line-item-date').forEach(inp => {
+        if (!inp.value || inp.value.trim() === "") {
+            const today = new Date();
+            const dd = String(today.getDate()).padStart(2, '0');
+            const mm = String(today.getMonth() + 1).padStart(2, '0');
+            const yyyy = today.getFullYear();
+            inp.value = `${dd}/${mm}/${yyyy}`;
+        }
+    });
+  });
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const input   = document.getElementById("rpAttachments");
+  const preview = document.getElementById("rpAttachmentsPreview");
+  if (!input || !preview) return;
+
+  const section = document.getElementById("payment-details-section");
+
+  function refreshSectionHeight(){
+    if (!section) return;
+    const content = section.querySelector(".section-content");
+    if (!content) return;
+    if (!section.classList.contains("open")) return;
+    content.style.maxHeight = content.scrollHeight + "px";
+  }
+
+  function ensureLightbox(){
+    let overlay = document.getElementById("rpLightboxOverlay");
+    if (overlay) return overlay;
+
+    overlay = document.createElement("div");
+    overlay.id = "rpLightboxOverlay";
+    overlay.style.cssText = `
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      z-index: 99999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      cursor: zoom-out;
+    `;
+
+    const box = document.createElement("div");
+    box.style.cssText = `
+      width: min(1100px, 95vw);
+      height: min(85vh, 900px);
+      background: #fff;
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: default;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+      display: flex;
+      flex-direction: column;
+    `;
+
+    const topbar = document.createElement("div");
+    topbar.style.cssText = `
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding: 10px 12px;
+      border-bottom: 1px solid #eee;
+      background: #fafafa;
+    `;
+
+    const title = document.createElement("div");
+    title.id = "rpLightboxTitle";
+    title.style.cssText = `
+      font-size: 14px;
+      font-weight: 600;
+      color: #333;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 85%;
+    `;
+    title.textContent = "Preview";
+
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.innerHTML = "&times;";
+    closeBtn.style.cssText = `
+      border: none;
+      background: transparent;
+      font-size: 28px;
+      line-height: 1;
+      cursor: pointer;
+      color: #333;
+      padding: 0 6px;
+    `;
+    closeBtn.addEventListener("click", closeLightbox);
+
+    const body = document.createElement("div");
+    body.id = "rpLightboxBody";
+    body.style.cssText = `
+      flex: 1;
+      min-height: 0;
+      min-width: 0;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background:#fff;
+      overflow:hidden;
+    `;
+
+    topbar.appendChild(title);
+    topbar.appendChild(closeBtn);
+    box.appendChild(topbar);
+    box.appendChild(body);
+    overlay.appendChild(box);
+    document.body.appendChild(overlay);
+
+    overlay.addEventListener("click", (e) => { if (e.target === overlay) closeLightbox(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeLightbox(); });
+
+    return overlay;
+  }
+
+  const urlMap = new WeakMap();
+  function getUrl(file){
+    if (!urlMap.has(file)) urlMap.set(file, URL.createObjectURL(file));
+    return urlMap.get(file);
+  }
+  function revokeUrl(file){
+    const u = urlMap.get(file);
+    if (u) URL.revokeObjectURL(u);
+    urlMap.delete(file);
+  }
+
+  function openLightbox(file){
+    const overlay = ensureLightbox();
+    const titleEl = document.getElementById("rpLightboxTitle");
+    const bodyEl  = document.getElementById("rpLightboxBody");
+    if (!bodyEl) return;
+
+    titleEl.textContent = file.name || "Preview";
+    bodyEl.innerHTML = "";
+
+    const url = getUrl(file);
+
+    if (file.type && file.type.startsWith("image/")) {
+      const img = document.createElement("img");
+      img.src = url;
+      img.alt = file.name || "Image";
+      img.style.cssText = `width: 100%; height: 100%; object-fit: contain; display: block;`;
+      bodyEl.appendChild(img);
+    } else if (file.type === "application/pdf") {
+      const iframe = document.createElement("iframe");
+      iframe.src = url;
+      iframe.style.cssText = `width:100%; height:100%; border:0;`;
+      bodyEl.appendChild(iframe);
+    } else {
+      const msg = document.createElement("div");
+      msg.style.padding = "18px";
+      msg.innerHTML = `
+        <div style="font-weight:600; margin-bottom:8px;">Preview not available</div>
+        <div style="color:#666; font-size:13px;">This file type can’t be previewed.</div>
+      `;
+      bodyEl.appendChild(msg);
+    }
+
+    overlay.style.display = "flex";
+  }
+
+  function closeLightbox(){
+    const overlay = document.getElementById("rpLightboxOverlay");
+    if (overlay) overlay.style.display = "none";
+  }
+
+  let fileList = [];
+
+  function rebuildInputFiles(){
+    const dt = new DataTransfer();
+    fileList.forEach(f => dt.items.add(f));
+    input.files = dt.files;
+  }
+
+  function render(){
+    preview.innerHTML = "";
+
+    fileList.forEach((file, idx) => {
+      const card = document.createElement("div");
+      card.className = "rp-att-card";
+
+      const name = document.createElement("div");
+      name.className = "rp-att-name";
+      name.textContent = file.name;
+
+      const thumb = document.createElement("div");
+      thumb.className = "rp-att-thumb";
+      thumb.title = "Click to preview";
+      thumb.addEventListener("click", () => openLightbox(file));
+
+      if (file.type && file.type.startsWith("image/")) {
+        const img = document.createElement("img");
+        img.src = getUrl(file);
+        img.alt = file.name;
+        thumb.appendChild(img);
+      } else {
+        const b = document.createElement("div");
+        b.className = "rp-att-badge";
+        b.textContent = (file.type === "application/pdf") ? "PDF" : "FILE";
+        thumb.appendChild(b);
+      }
+
+      const actions = document.createElement("div");
+      actions.className = "rp-att-actions";
+
+      const leftBtn = document.createElement("button");
+      leftBtn.type = "button";
+      leftBtn.textContent = "←";
+      leftBtn.disabled = idx === 0;
+      leftBtn.onclick = () => {
+        [fileList[idx-1], fileList[idx]] = [fileList[idx], fileList[idx-1]];
+        rebuildInputFiles();
+        render();
+      };
+
+      const rightBtn = document.createElement("button");
+      rightBtn.type = "button";
+      rightBtn.textContent = "→";
+      rightBtn.disabled = idx === fileList.length - 1;
+      rightBtn.onclick = () => {
+        [fileList[idx+1], fileList[idx]] = [fileList[idx], fileList[idx+1]];
+        rebuildInputFiles();
+        render();
+      };
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "danger";
+      delBtn.textContent = "✕";
+      delBtn.onclick = () => {
+        revokeUrl(file);
+        fileList.splice(idx, 1);
+        rebuildInputFiles();
+        render();
+      };
+
+      actions.append(leftBtn, rightBtn, delBtn);
+      card.append(name, thumb, actions);
+      preview.appendChild(card);
+    });
+
+    refreshSectionHeight();
+  }
+
+  input.addEventListener("change", () => {
+    const incoming = Array.from(input.files || []);
+    if (!incoming.length) return;
+
+    fileList = fileList.concat(incoming);
+    input.value = "";
+
+    rebuildInputFiles();
+    render();
+  });
+
+  const form = input.closest("form");
+  if (form) form.addEventListener("submit", () => rebuildInputFiles());
+
+  window.addEventListener("beforeunload", () => {
+    fileList.forEach(f => revokeUrl(f));
+  });
+});
+</script>
+
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const voucherInput = document.getElementById("voucherDate");
+    const voucherError = document.getElementById("voucherDateError");
+
+    if (!voucherInput) return;
+
+    function formatDateInput() {
+        let value = voucherInput.value.replace(/\D/g, '');
+
+        if (value.length === 6) {
+            let day = value.substring(0, 2);
+            let month = value.substring(2, 4);
+            let year = value.substring(4, 6);
+            year = parseInt(year) < 50 ? "20" + year : "19" + year;
+            voucherInput.value = `${day}/${month}/${year}`;
+        } else if (value.length === 8) {
+            let day = value.substring(0, 2);
+            let month = value.substring(2, 4);
+            let year = value.substring(4, 8);
+            voucherInput.value = `${day}/${month}/${year}`;
+        }
+    }
+
+    function validateDate() {
+        const value = voucherInput.value.trim();
+        if (value === "") {
+            showError("Voucher Date is required.");
+            return false;
+        }
+
+        const parts = value.split("/");
+        if (parts.length !== 3) {
+            showError("Invalid date format. Use DD/MM/YYYY.");
+            return false;
+        }
+
+        const day = parseInt(parts[0], 10);
+        const month = parseInt(parts[1], 10);
+        const year = parseInt(parts[2], 10);
+
+        if (month < 1 || month > 12) {
+            showError("Month must be between 01 and 12.");
+            return false;
+        }
+
+        const enteredDate = new Date(year, month - 1, day);
+        const today = new Date();
+        today.setHours(0,0,0,0);
+
+        if (enteredDate.getDate() !== day || enteredDate.getMonth() !== month - 1 || enteredDate.getFullYear() !== year) {
+            showError("Invalid calendar date.");
+            return false;
+        }
+
+        if (enteredDate > today) {
+            showError("Date cannot be in the future.");
+            return false;
+        }
+
+        hideError();
+        return true;
+    }
+
+    // FIXED VISIBILITY METHOD: Prevents layout changes from breaking structure positioning
+    function showError(msg) {
+        voucherError.innerText = msg;
+        voucherError.style.visibility = "visible";
+        voucherInput.classList.add("is-invalid");
+    }
+
+    function hideError() {
+        voucherError.style.visibility = "hidden";
+        voucherInput.classList.remove("is-invalid");
+    }
+
+    function normalizeVoucherDate() {
+        let val = voucherInput.value.trim();
+        if (!val) return;
+
+        if (/^\d{2}\/\d{2}\/\d{4}$/.test(val)) return;
+
+        let m = val.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/);
+        if (m) {
+            let year = m[1];
+            let month = m[2].padStart(2, '0');
+            let day = m[3].padStart(2, '0');
+            voucherInput.value = `${day}/${month}/${year}`;
+            return;
+        }
+
+        formatDateInput();
+    }
+
+    setTimeout(() => normalizeVoucherDate(), 10);
+
+    voucherInput.addEventListener("blur", function() {
+        normalizeVoucherDate();
+        validateDate();
+    });
+
+    voucherInput.addEventListener("keydown", function(e) {
+        if (e.key === "Tab" || e.key === "Enter") {
+            normalizeVoucherDate();
+            if (!validateDate()) {
+                e.preventDefault();
+                setTimeout(() => voucherInput.focus(), 0);
+            }
+        }
+    });
+});
+</script>
+
+{% if not edit_mode and not view_mode %}
+
+<script>
+(function () {
+    const FORM_NAME = "receipt_purchase";
+    const FORM_SELECTOR = "#receiptPurchaseForm";
+    const TABLE_BODY_SELECTOR = "#payment-rows-body";
+    const AUTO_VOUCHER_TEXT = "[Auto-Generated on Save]";
+
+    let restoreInProgress = false;
+    let userHasChangedForm = false;
+    let debounceTimer = null;
+    let saveInProgress = false;
+    let savedTemplateRow = null;
+
+    function todayDDMMYYYY() {
+        const d = new Date();
+        const day = String(d.getDate()).padStart(2, "0");
+        const month = String(d.getMonth() + 1).padStart(2, "0");
+        const year = d.getFullYear();
+        return `${day}/${month}/${year}`;
+    }
+
+    function getStatusEl() {
+        return document.getElementById("draftStatus");
+    }
+
+    function setDraftStatus(message, color) {
+        const el = getStatusEl();
+        if (!el) return;
+
+        el.innerText = message || "";
+        el.style.color = color || "#777";
+    }
+
+    function isNonEmpty(value) {
+        return value !== null && value !== undefined && String(value).trim() !== "";
+    }
+
+    function cleanNumberValue(value) {
+        if (value === null || value === undefined) return "";
+        return String(value).replace(/,/g, "").trim();
+    }
+
+    function getFieldValue(selector) {
+        const el = document.querySelector(selector);
+        return el ? (el.value || "") : "";
+    }
+
+    function setFieldValue(selector, value) {
+        const el = document.querySelector(selector);
+        if (!el) return;
+
+        el.value = value || "";
+        el.setAttribute("value", value || "");
+    }
+
+    function setNumberFieldValue(el, value) {
+        if (!el) return;
+
+        const cleaned = cleanNumberValue(value);
+        el.value = cleaned;
+        el.setAttribute("value", cleaned);
+    }
+
+    function getCheckedValue(name) {
+        const checked = document.querySelector(`input[name="${name}"]:checked`);
+        return checked ? checked.value : "";
+    }
+
+    function setCheckedValue(name, value) {
+        if (!value) return;
+
+        const radio = document.querySelector(`input[name="${name}"][value="${value}"]`);
+        if (radio) {
+            radio.checked = true;
+        }
+    }
+
+    function resetVoucherNoDisplay() {
+        setFieldValue("#voucherNo", AUTO_VOUCHER_TEXT);
+    }
+
+    function setDefaultVoucherDateIfBlank() {
+        const voucherDate = document.getElementById("voucherDate");
+        if (voucherDate && !voucherDate.value.trim()) {
+            voucherDate.value = todayDDMMYYYY();
+            voucherDate.setAttribute("value", voucherDate.value);
+        }
+    }
+
+    function setDefaultRowDateIfBlank(row) {
+        if (!row) return;
+
+        const dateInput = row.querySelector('input[name="line_item_date[]"]');
+        if (dateInput && !dateInput.value.trim()) {
+            dateInput.value = todayDDMMYYYY();
+            dateInput.setAttribute("value", dateInput.value);
+        }
+    }
+
+    function setDefaultDatesForAllRows() {
+        setDefaultVoucherDateIfBlank();
+
+        document.querySelectorAll(`${TABLE_BODY_SELECTOR} tr.payment-row`).forEach(row => {
+            setDefaultRowDateIfBlank(row);
+        });
+    }
+
+    function destroySelect2InRow(row) {
+        if (!window.jQuery || !row) return;
+
+        $(row).find(".supplier-select2, .select2-vicinity, .select2-bank").each(function () {
+            if ($(this).data("select2")) {
+                try {
+                    $(this).select2("destroy");
+                } catch (e) {
+                    console.warn("Select2 destroy skipped:", e);
+                }
+            }
+        });
+
+        row.querySelectorAll(".select2-container").forEach(x => x.remove());
+    }
+
+    function initSelect2InRow(row) {
+        if (!window.jQuery || !row) return;
+
+        $(row).find(".supplier-select2").each(function () {
+            if (!$(this).data("select2")) {
+                $(this).select2({
+                    placeholder: "Select Supplier",
+                    allowClear: true,
+                    width: "100%"
+                });
+            }
+        });
+
+        $(row).find(".select2-bank").each(function () {
+            if (!$(this).data("select2")) {
+                $(this).select2({
+                    placeholder: "Select Bank",
+                    allowClear: true,
+                    width: "100%"
+                });
+            }
+        });
+
+        $(row).find(".select2-vicinity").each(function () {
+            if (!$(this).data("select2")) {
+                $(this).select2({
+                    placeholder: "-- Select Location --",
+                    allowClear: true,
+                    width: "100%"
+                });
+            }
+        });
+    }
+
+    function refreshAllSelect2() {
+        if (!window.jQuery) return;
+
+        document.querySelectorAll(`${TABLE_BODY_SELECTOR} tr.payment-row`).forEach(row => {
+            initSelect2InRow(row);
+        });
+    }
+
+    function initSavedTemplateRow() {
+        const tbody = document.querySelector(TABLE_BODY_SELECTOR);
+        if (!tbody) return;
+
+        const firstRow = tbody.querySelector("tr.payment-row");
+        if (!firstRow || savedTemplateRow) return;
+
+        savedTemplateRow = firstRow.cloneNode(true);
+        destroySelect2InRow(savedTemplateRow);
+
+        savedTemplateRow.querySelectorAll("input").forEach(input => {
+            if (input.name === "payable_id[]") {
+                input.value = "";
+            } else if (input.name === "line_item_date[]") {
+                input.value = todayDDMMYYYY();
+            } else {
+                input.value = "";
+            }
+
+            input.setAttribute("value", input.value || "");
+        });
+
+        savedTemplateRow.querySelectorAll("select").forEach(select => {
+            if (select.name === "payment_mode[]") {
+                select.value = "cash";
+            } else {
+                select.value = "";
+            }
+        });
+    }
+
+    function collectRows() {
+        const rows = [];
+
+        document.querySelectorAll(`${TABLE_BODY_SELECTOR} tr.payment-row`).forEach(row => {
+            rows.push({
+                payable_id: row.querySelector('input[name="payable_id[]"]')?.value || "",
+                line_item_date: row.querySelector('input[name="line_item_date[]"]')?.value || "",
+                supplier_id: row.querySelector('select[name="supplier_id[]"]')?.value || "",
+                description: row.querySelector('input[name="description[]"]')?.value || "",
+                vicinity_id: row.querySelector('select[name="vicinity_id[]"]')?.value || "",
+                payment_mode: row.querySelector('select[name="payment_mode[]"]')?.value || "cash",
+                bank_id: row.querySelector('select[name="bank_id[]"]')?.value || "",
+                amount: cleanNumberValue(row.querySelector('input[name="amount[]"]')?.value || "")
+            });
+        });
+
+        return rows;
+    }
+
+    function collectDraftData() {
+        return {
+            voucherNo: getFieldValue("#voucherNo"),
+            voucherDate: getFieldValue("#voucherDate"),
+            payable_status: getCheckedValue("payable_status"),
+            paymentGrandTotal: cleanNumberValue(getFieldValue("#paymentGrandTotal")),
+            rows: collectRows()
+        };
+    }
+
+    function rowHasRealData(row) {
+        if (!row) return false;
+
+        const today = todayDDMMYYYY();
+        const amount = parseFloat(row.amount || "0") || 0;
+
+        return (
+            isNonEmpty(row.supplier_id) ||
+            isNonEmpty(row.description) ||
+            isNonEmpty(row.vicinity_id) ||
+            isNonEmpty(row.bank_id) ||
+            amount > 0 ||
+            (isNonEmpty(row.line_item_date) && row.line_item_date !== today)
+        );
+    }
+
+    function hasUsefulDraftData(data) {
+        if (!data) return false;
+
+        const today = todayDDMMYYYY();
+
+        /*
+          Important:
+          Default Voucher Date, default row Date, Hold status, Cash mode,
+          and auto voucher number should NOT create a draft by themselves.
+        */
+        if (isNonEmpty(data.voucherDate) && data.voucherDate !== today) return true;
+
+        if (data.rows && data.rows.some(rowHasRealData)) {
+            return true;
+        }
+
+        return false;
+    }
+
+    function markChangedAndScheduleSave() {
+        if (restoreInProgress) return;
+
+        userHasChangedForm = true;
+        setDraftStatus("Unsaved changes...", "#c78b2e");
+
+        clearTimeout(debounceTimer);
+
+        debounceTimer = setTimeout(function () {
+            saveDraftNow(false, true);
+        }, 600);
+    }
+
+    async function saveDraftNow(silent = true, force = false) {
+        if (restoreInProgress) return;
+        if (saveInProgress) return;
+
+        if (!force && !userHasChangedForm) return;
+
+        const form = document.querySelector(FORM_SELECTOR);
+        if (!form) return;
+
+        const draftData = collectDraftData();
+
+        if (!hasUsefulDraftData(draftData)) {
+            return;
+        }
+
+        try {
+            saveInProgress = true;
+
+            const response = await fetch("/draft/save", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    form_name: FORM_NAME,
+                    draft_data: draftData
+                })
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                userHasChangedForm = true;
+
+                const now = new Date();
+                setDraftStatus("Draft updated at " + now.toLocaleTimeString(), "#0f7b3f");
+
+                console.log("Receipt purchase draft updated:", draftData);
+            } else {
+                console.error("Receipt purchase draft save returned false:", result);
+
+                if (!silent) {
+                    setDraftStatus("Draft not saved", "#b00020");
+                }
+            }
+
+        } catch (err) {
+            console.error("Receipt purchase draft save failed:", err);
+
+            if (!silent) {
+                setDraftStatus("Draft save failed", "#b00020");
+            }
+        } finally {
+            saveInProgress = false;
+        }
+    }
+
+    function clearRowsForRestore() {
+        const tbody = document.querySelector(TABLE_BODY_SELECTOR);
+        if (!tbody) return;
+
+        tbody.innerHTML = "";
+    }
+
+    function createEmptyRow() {
+        const tbody = document.querySelector(TABLE_BODY_SELECTOR);
+        if (!tbody) return null;
+
+        if (!savedTemplateRow) {
+            initSavedTemplateRow();
+        }
+
+        let row = null;
+
+        if (savedTemplateRow) {
+            row = savedTemplateRow.cloneNode(true);
+            destroySelect2InRow(row);
+            tbody.appendChild(row);
+            initSelect2InRow(row);
+        } else if (typeof window.addPaymentRow === "function") {
+            window.addPaymentRow();
+            row = document.querySelector(`${TABLE_BODY_SELECTOR} tr.payment-row:last-child`);
+        }
+
+        if (row) {
+            setDefaultRowDateIfBlank(row);
+            updateBankStateForRow(row);
+        }
+
+        return row;
+    }
+
+    function setRowTextField(row, selector, value) {
+        const el = row.querySelector(selector);
+        if (!el) return;
+
+        el.value = value || "";
+        el.setAttribute("value", value || "");
+    }
+
+    function setRowSelectField(row, selector, value) {
+        const el = row.querySelector(selector);
+        if (!el) return;
+
+        el.value = value || "";
+
+        if (window.jQuery && $(el).hasClass("select2-hidden-accessible")) {
+            $(el).val(value || "").trigger("change.select2");
+        }
+    }
+
+    function setRowNumberField(row, selector, value) {
+        const el = row.querySelector(selector);
+        setNumberFieldValue(el, value);
+    }
+
+    function updateBankStateForRow(row) {
+        const pm = row.querySelector('select[name="payment_mode[]"]');
+        const bank = row.querySelector('select[name="bank_id[]"]');
+
+        if (!pm || !bank) return;
+
+        if (pm.value === "bank") {
+            bank.disabled = false;
+
+            if (window.jQuery && $(bank).data("select2")) {
+                $(bank).prop("disabled", false).trigger("change.select2");
+            }
+        } else {
+            bank.disabled = true;
+            bank.value = "";
+
+            if (window.jQuery && $(bank).data("select2")) {
+                $(bank).val("").prop("disabled", true).trigger("change.select2");
+            }
+        }
+    }
+
+    function restoreRows(rows) {
+        clearRowsForRestore();
+
+        if (!rows || rows.length === 0) {
+            createEmptyRow();
+
+            setDefaultDatesForAllRows();
+
+            if (typeof window.calculateGrandTotal === "function") {
+                window.calculateGrandTotal();
+            }
+
+            return;
+        }
+
+        rows.forEach(rowData => {
+            const row = createEmptyRow();
+            if (!row) return;
+
+            setRowTextField(row, 'input[name="payable_id[]"]', rowData.payable_id);
+            setRowTextField(row, 'input[name="line_item_date[]"]', rowData.line_item_date || todayDDMMYYYY());
+            setRowSelectField(row, 'select[name="supplier_id[]"]', rowData.supplier_id);
+            setRowTextField(row, 'input[name="description[]"]', rowData.description);
+            setRowSelectField(row, 'select[name="vicinity_id[]"]', rowData.vicinity_id);
+            setRowSelectField(row, 'select[name="payment_mode[]"]', rowData.payment_mode || "cash");
+
+            updateBankStateForRow(row);
+
+            setRowSelectField(row, 'select[name="bank_id[]"]', rowData.bank_id);
+            setRowNumberField(row, 'input[name="amount[]"]', rowData.amount);
+
+            updateBankStateForRow(row);
+        });
+
+        if (typeof window.updateRowNumbers === "function") {
+            window.updateRowNumbers();
+        } else {
+            document.querySelectorAll(`${TABLE_BODY_SELECTOR} .row-number`).forEach((td, i) => {
+                td.childNodes[0].nodeValue = (i + 1) + " ";
+            });
+        }
+
+        setTimeout(function () {
+            document.querySelectorAll(`${TABLE_BODY_SELECTOR} input[name="amount[]"]`).forEach(input => {
+                input.value = cleanNumberValue(input.value);
+            });
+
+            setDefaultDatesForAllRows();
+
+            if (typeof window.calculateGrandTotal === "function") {
+                window.calculateGrandTotal();
+            }
+
+            refreshAllSelect2();
+        }, 150);
+    }
+
+    function restoreDraftData(data) {
+        restoreInProgress = true;
+
+        resetVoucherNoDisplay();
+        setFieldValue("#voucherDate", data.voucherDate || todayDDMMYYYY());
+        setCheckedValue("payable_status", data.payable_status || "9101");
+
+        restoreRows(data.rows);
+
+        setTimeout(function () {
+            setNumberFieldValue(
+                document.getElementById("paymentGrandTotal"),
+                data.paymentGrandTotal
+            );
+
+            if (typeof window.calculateGrandTotal === "function") {
+                window.calculateGrandTotal();
+            }
+
+            restoreInProgress = false;
+            userHasChangedForm = true;
+
+            setDraftStatus("Draft restored", "#0f7b3f");
+
+            saveDraftNow(true, true);
+        }, 400);
+    }
+
+    async function checkAndRestoreDraft() {
+        try {
+            const response = await fetch(`/draft/load/${FORM_NAME}`);
+            const result = await response.json();
+
+            if (!result.success || !result.has_draft) return;
+
+            if (!hasUsefulDraftData(result.draft_data)) {
+                await discardReceiptPurchaseDraft(false, true);
+                return;
+            }
+
+            const restore = confirm(
+                "You have an unsaved Bill Payment draft from " +
+                result.updated_at +
+                ". Do you want to restore it?"
+            );
+
+            if (restore) {
+                restoreDraftData(result.draft_data);
+            } else {
+                /*
+                  Important:
+                  If user cancels restore, clear old draft but keep new blank form
+                  with today's Voucher Date and today's Payment Entry Date.
+                */
+                await discardReceiptPurchaseDraft(false, true);
+            }
+
+        } catch (err) {
+            console.error("Receipt purchase draft restore failed:", err);
+            setDefaultDatesForAllRows();
+        }
+    }
+
+    async function discardReceiptPurchaseDraft(showConfirm = true, silent = false) {
+        if (showConfirm) {
+            const ok = confirm("Are you sure you want to discard this Bill Payment draft?");
+            if (!ok) return;
+        }
+
+        try {
+            await fetch(`/draft/clear/${FORM_NAME}`, {
+                method: "POST"
+            });
+
+            userHasChangedForm = false;
+
+            if (!silent) {
+                setDraftStatus("Draft discarded", "#b00020");
+            }
+
+            clearRowsForRestore();
+            createEmptyRow();
+
+            resetVoucherNoDisplay();
+            setFieldValue("#voucherDate", todayDDMMYYYY());
+            setCheckedValue("payable_status", "9101");
+            setDefaultDatesForAllRows();
+
+            if (typeof window.calculateGrandTotal === "function") {
+                window.calculateGrandTotal();
+            }
+
+            refreshAllSelect2();
+
+        } catch (err) {
+            console.error("Receipt purchase draft discard failed:", err);
+
+            setDefaultDatesForAllRows();
+
+            if (!silent) {
+                setDraftStatus("Unable to discard draft", "#b00020");
+            }
+        }
+    }
+
+    async function clearDraftAfterSuccessfulSave() {
+        const params = new URLSearchParams(window.location.search);
+
+        if (params.get("saved") !== "1") {
+            return false;
+        }
+
+        try {
+            await fetch(`/draft/clear/${FORM_NAME}`, {
+                method: "POST"
+            });
+
+            userHasChangedForm = false;
+            setDraftStatus("Draft cleared after bill payment saved", "#0f7b3f");
+
+            const cleanUrl = window.location.pathname;
+            window.history.replaceState({}, document.title, cleanUrl);
+
+            return true;
+
+        } catch (err) {
+            console.error("Receipt purchase draft clear failed:", err);
+
+            // Still return true so restore popup does not show after successful save.
+            return true;
+        }
+    }
+
+    function attachChangeListeners() {
+        const form = document.querySelector(FORM_SELECTOR);
+        if (!form) return;
+
+        form.addEventListener("input", markChangedAndScheduleSave, true);
+        form.addEventListener("change", markChangedAndScheduleSave, true);
+
+        document.addEventListener("input", function (e) {
+            if (e.target.closest(FORM_SELECTOR)) {
+                markChangedAndScheduleSave();
+            }
+        }, true);
+
+        document.addEventListener("change", function (e) {
+            if (e.target.closest(FORM_SELECTOR)) {
+                markChangedAndScheduleSave();
+            }
+        }, true);
+
+        if (window.jQuery) {
+            $(document).on(
+                "select2:select select2:clear change",
+                `${FORM_SELECTOR} select`,
+                function () {
+                    markChangedAndScheduleSave();
+                }
+            );
+        }
+
+        if (typeof window.addPaymentRow === "function" && !window.addPaymentRow._draftPatched) {
+            const originalAddPaymentRow = window.addPaymentRow;
+
+            window.addPaymentRow = function () {
+                originalAddPaymentRow.apply(this, arguments);
+
+                const lastRow = document.querySelector(`${TABLE_BODY_SELECTOR} tr.payment-row:last-child`);
+                if (lastRow) {
+                    setDefaultRowDateIfBlank(lastRow);
+                    updateBankStateForRow(lastRow);
+                    initSelect2InRow(lastRow);
+                }
+
+                markChangedAndScheduleSave();
+            };
+
+            window.addPaymentRow._draftPatched = true;
+        }
+
+        if (typeof window.deleteRow === "function" && !window.deleteRow._receiptPurchaseDraftPatched) {
+            const originalDeleteRow = window.deleteRow;
+
+            window.deleteRow = function () {
+                originalDeleteRow.apply(this, arguments);
+                markChangedAndScheduleSave();
+            };
+
+            window.deleteRow._receiptPurchaseDraftPatched = true;
+        }
+    }
+
+    document.addEventListener("DOMContentLoaded", async function () {
+        const form = document.querySelector(FORM_SELECTOR);
+        if (!form) return;
+
+        initSavedTemplateRow();
+        resetVoucherNoDisplay();
+        setDefaultDatesForAllRows();
+
+        const wasSaved = await clearDraftAfterSuccessfulSave();
+
+        attachChangeListeners();
+
+        if (wasSaved) {
+            return;
+        }
+
+        await checkAndRestoreDraft();
+
+        setDefaultDatesForAllRows();
+
+        setInterval(function () {
+            saveDraftNow(true, false);
+        }, 10000);
+
+        window.addEventListener("beforeunload", function () {
+            if (userHasChangedForm) {
+                saveDraftNow(true, true);
+            }
+        });
+    });
+
+    window.receiptPurchaseDraftReady = true;
+
+    window.forceReceiptPurchaseDraftSave = function () {
+        if (restoreInProgress) return;
+
+        userHasChangedForm = true;
+
+        clearTimeout(debounceTimer);
+
+        debounceTimer = setTimeout(function () {
+            saveDraftNow(false, true);
+        }, 500);
+    };
+
+    window.discardReceiptPurchaseDraftAndReset = function () {
+        discardReceiptPurchaseDraft(true, false);
+    };
+
+})();
+</script>
+
+{% endif %}
+
+{% endblock %}

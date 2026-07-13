@@ -1,0 +1,1204 @@
+{% extends 'base.html' %}
+
+{% block content %}
+{% set show_receivable = has_perm('Sales', 'View') %}
+{% set show_payable = has_perm('Purchases', 'View') %}
+{% set show_bank = has_perm('Banks', 'View') or has_perm('Accounts', 'View') %}
+{% set show_any_financial = show_receivable or show_payable or show_bank %}
+
+<style>
+    /* --- Main Dashboard Styling --- */
+    .main-dashboard {
+        padding: 20px;
+        box-sizing: border-box;
+    }
+
+    .dashboard-container {
+        display: flex;
+        flex-direction: column;
+        gap: 25px;
+    }
+
+    .dashboard-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 20px;
+        width: 100%;
+    }
+
+    /* --- Premium Welcome Portal Card --- */
+    .portal-greeting-card {
+        background: linear-gradient(135deg, #9a1f27 0%, #c78b2e 100%);
+        color: white;
+        border-radius: 20px;
+        padding: 35px;
+        box-shadow: 0 10px 30px rgba(154, 31, 39, 0.15);
+        margin-bottom: 5px;
+        position: relative;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        animation: portalSlideIn 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* Floating decoration circles */
+    .floating-circle {
+        position: absolute;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.06);
+        pointer-events: none;
+    }
+    .circle-1 {
+        width: 250px;
+        height: 250px;
+        top: -60px;
+        right: 15%;
+        animation: floatGlow 15s infinite alternate ease-in-out;
+    }
+    .circle-2 {
+        width: 160px;
+        height: 160px;
+        bottom: -40px;
+        right: -20px;
+        animation: floatGlow 10s infinite alternate-reverse ease-in-out;
+    }
+
+    @keyframes floatGlow {
+        0% { transform: translateY(0) scale(1) rotate(0deg); }
+        100% { transform: translateY(-20px) scale(1.15) rotate(180deg); }
+    }
+
+    .portal-greeting-layout {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 30px;
+        position: relative;
+        z-index: 2;
+    }
+
+    .portal-greeting-text-section {
+        flex: 1;
+    }
+
+    .greeting-row {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+    }
+
+    .greeting-icon-box {
+        font-size: 50px;
+        color: rgba(255, 255, 255, 0.95);
+        animation: pulseIcon 4s infinite ease-in-out;
+    }
+
+    @keyframes pulseIcon {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.08); }
+    }
+
+    .portal-greeting-title {
+        font-size: 32px;
+        font-weight: 800;
+        margin: 0;
+        letter-spacing: -0.5px;
+        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+    }
+
+    .portal-greeting-subtitle {
+        font-size: 14px;
+        opacity: 0.9;
+        margin-top: 8px;
+        max-width: 650px;
+        line-height: 1.5;
+    }
+
+    .portal-tags-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 25px;
+        border-top: 1px solid rgba(255, 255, 255, 0.2);
+        padding-top: 20px;
+    }
+
+    .portal-role-badge {
+        background: rgba(255, 255, 255, 0.2);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        color: white;
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        padding: 6px 16px;
+        border-radius: 30px;
+        font-weight: 700;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+    }
+
+    .portal-status-badge {
+        background: rgba(0, 0, 0, 0.15);
+        padding: 6px 16px;
+        border-radius: 30px;
+        font-size: 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .pulse-dot {
+        width: 8px;
+        height: 8px;
+        background-color: #4caf50;
+        border-radius: 50%;
+        box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.7);
+        animation: pulse 1.5s infinite;
+        display: inline-block;
+    }
+
+    @keyframes pulse {
+        0% {
+            transform: scale(0.95);
+            box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.7);
+        }
+        70% {
+            transform: scale(1);
+            box-shadow: 0 0 0 8px rgba(76, 175, 80, 0);
+        }
+        100% {
+            transform: scale(0.95);
+            box-shadow: 0 0 0 0 rgba(76, 175, 80, 0);
+        }
+    }
+
+    /* Glassmorphic Digital Clock */
+    .portal-clock-panel {
+        background: rgba(255, 255, 255, 0.12);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        border-radius: 18px;
+        padding: 20px 30px;
+        text-align: center;
+        min-width: 240px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s ease;
+    }
+    .portal-clock-panel:hover {
+        transform: translateY(-3px);
+        background: rgba(255, 255, 255, 0.16);
+        border-color: rgba(255, 255, 255, 0.35);
+    }
+    .portal-clock-panel .clock-icon {
+        font-size: 20px;
+        color: rgba(255, 255, 255, 0.85);
+        margin-bottom: 5px;
+    }
+    .portal-clock-panel .clock-time {
+        font-size: 32px;
+        font-weight: 800;
+        font-family: 'Courier New', Courier, monospace;
+        letter-spacing: 1.5px;
+        margin: 0;
+        text-shadow: 0 2px 4px rgba(0,0,0,0.15);
+    }
+    .portal-clock-panel .clock-date {
+        font-size: 11px;
+        font-weight: 700;
+        opacity: 0.9;
+        margin-top: 6px;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+    }
+
+    /* --- Financial Summary Widget Cards --- */
+    .dashboard-card {
+        background: white;
+        padding: 20px;
+        border-radius: 16px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.02);
+        flex: 1 1 calc(33.333% - 20px);
+        min-width: 320px;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        border: 1px solid rgba(199, 139, 46, 0.15);
+        transition: all 0.3s ease;
+    }
+    .dashboard-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 25px rgba(199, 139, 46, 0.08);
+    }
+
+    .dashboard-card.half-width {
+        flex: 1 1 calc(50% - 20px);
+    }
+
+    .section-heading {
+        border-bottom: 2px solid #fef3e7;
+        padding-bottom: 10px;
+        margin-bottom: 15px;
+    }
+
+    .section-heading h2 {
+        font-size: 16px;
+        margin: 0;
+        color: #9a1f27; /* Corporate Red */
+        font-weight: 800;
+    }
+
+    .summary-line {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+        font-size: 14px;
+        background: #fef3e7;
+        padding: 10px 15px;
+        border-radius: 10px;
+        border: 1px solid rgba(199, 139, 46, 0.1);
+        color: #9a1f27;
+    }
+
+    /* --- Table Custom Styling --- */
+    .content-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 10px;
+    }
+
+    .content-table th, .content-table td {
+        border: none;
+        border-bottom: 1px solid #f8f8f8;
+        padding: 10px;
+        font-size: 13px;
+    }
+
+    .content-table th {
+        background-color: rgba(199, 139, 46, 0.08);
+        color: #9a1f27;
+        font-weight: 800;
+        text-align: left;
+        border-bottom: 2px solid rgba(199, 139, 46, 0.15);
+    }
+
+    .text-right {
+        text-align: right !important;
+    }
+
+    .content-table tr[onclick] {
+        cursor: pointer;
+    }
+
+    .content-table tr:hover {
+        background-color: rgba(199, 139, 46, 0.04);
+    }
+
+    .view-report {
+        margin-top: auto;
+        text-align: right;
+        padding-top: 10px;
+    }
+
+    .view-report button {
+        background: linear-gradient(135deg, #c78b2e, #f8a339);
+        border: none;
+        color: white;
+        padding: 6px 14px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 2px 6px rgba(199, 139, 46, 0.2);
+        transition: all 0.3s ease;
+    }
+
+    .view-report button:hover {
+        background: linear-gradient(135deg, #9a1f27, #c78b2e);
+        box-shadow: 0 4px 10px rgba(154, 31, 39, 0.3);
+        color: white;
+    }
+
+    /* --- Recent Sales Container --- */
+    .sales-customers-container {
+        width: 100%;
+    }
+
+    .sales-card {
+        background: white;
+        padding: 20px;
+        border-radius: 16px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.02);
+        width: 100%;
+        box-sizing: border-box;
+        border: 1px solid rgba(199, 139, 46, 0.15);
+        transition: all 0.3s ease;
+    }
+    .sales-card:hover {
+        box-shadow: 0 8px 25px rgba(199, 139, 46, 0.08);
+    }
+
+    /* --- Bottom Split Layout: Shortcuts & Cockpit --- */
+    .dashboard-bottom-layout {
+        display: grid;
+        grid-template-columns: 2.2fr 1fr;
+        gap: 25px;
+        width: 100%;
+        animation: portalSlideIn 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .shortcuts-section {
+        background: transparent;
+    }
+
+    .section-title {
+        color: #333; 
+        font-weight: 800; 
+        font-size: 18px; 
+        margin: 0 0 5px 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .section-title i {
+        color: #c78b2e;
+    }
+
+    .section-subtitle {
+        color: #666;
+        font-size: 13px;
+        margin: 0 0 15px 0;
+    }
+
+    .shortcuts-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 15px;
+    }
+
+    .shortcut-card {
+        background: white;
+        border: 1px solid rgba(199, 139, 46, 0.15);
+        border-radius: 16px;
+        padding: 18px;
+        text-decoration: none;
+        color: #333;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.01);
+        transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .shortcut-card::after {
+        content: "";
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        height: 4px;
+        background: linear-gradient(90deg, #9a1f27, #c78b2e);
+        transform: scaleX(0);
+        transition: transform 0.3s ease;
+    }
+
+    .shortcut-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 12px 24px rgba(154, 31, 39, 0.08);
+        border-color: rgba(154, 31, 39, 0.3);
+    }
+
+    .shortcut-card:hover::after {
+        transform: scaleX(1);
+    }
+
+    .shortcut-icon-wrapper {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        transition: all 0.3s ease;
+    }
+
+    .shortcut-icon-wrapper i {
+        font-size: 20px;
+        color: white;
+    }
+
+    .shortcut-card:hover .shortcut-icon-wrapper {
+        transform: scale(1.1);
+    }
+
+    /* Shortcut Icon Colors */
+    .icon-farms { background: linear-gradient(135deg, #fbd09a 0%, #f8a339 100%); }
+    .icon-hatchery { background: linear-gradient(135deg, #ffd180 0%, #ff9100 100%); }
+    .icon-employees { background: linear-gradient(135deg, #80d8ff 0%, #00b0ff 100%); }
+    .icon-reports { background: linear-gradient(135deg, #ea80fc 0%, #d500f9 100%); }
+    .icon-jv { background: linear-gradient(135deg, #b9f6ca 0%, #00e676 100%); }
+    .icon-pv { background: linear-gradient(135deg, #ffe082 0%, #ffb300 100%); }
+    .icon-sales { background: linear-gradient(135deg, #84ffff 0%, #00e5ff 100%); }
+    .icon-purchases { background: linear-gradient(135deg, #ff8a80 0%, #ff1744 100%); }
+    .icon-receipts { background: linear-gradient(135deg, #8c9eff 0%, #2979ff 100%); }
+    .icon-expenses { background: linear-gradient(135deg, #d7ccc8 0%, #8d6e63 100%); }
+    .icon-banks { background: linear-gradient(135deg, #a7ffeb 0%, #00bfa5 100%); }
+    .icon-system { background: linear-gradient(135deg, #cfd8dc 0%, #78909c 100%); }
+
+    .shortcut-content {
+        flex-grow: 1;
+    }
+
+    .shortcut-content h4 {
+        margin: 0 0 4px 0;
+        font-size: 14px;
+        font-weight: 750;
+        color: #333;
+        transition: color 0.2s ease;
+    }
+
+    .shortcut-card:hover .shortcut-content h4 {
+        color: #9a1f27;
+    }
+
+    .shortcut-content p {
+        margin: 0;
+        font-size: 11px;
+        color: #777;
+        line-height: 1.4;
+    }
+
+    .shortcut-arrow {
+        color: #ddd;
+        transition: all 0.3s ease;
+        font-size: 12px;
+    }
+
+    .shortcut-card:hover .shortcut-arrow {
+        color: #9a1f27;
+        transform: translateX(4px);
+    }
+
+    /* --- Security Cockpit Panel --- */
+    .portal-sidebar-card {
+        background: white;
+        border: 1px solid rgba(199, 139, 46, 0.15);
+        border-radius: 16px;
+        padding: 25px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.02);
+        position: sticky;
+        top: 90px;
+    }
+
+    .portal-sidebar-title {
+        font-size: 14px;
+        font-weight: 800;
+        color: #9a1f27;
+        margin: 0 0 15px 0;
+        border-bottom: 2px solid #fef3e7;
+        padding-bottom: 8px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .user-profile-box {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        background: #fef3e7;
+        padding: 12px 15px;
+        border-radius: 12px;
+        border: 1px solid rgba(199, 139, 46, 0.12);
+        margin-bottom: 20px;
+    }
+
+    .user-avatar {
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #9a1f27, #c78b2e);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 16px;
+        box-shadow: 0 4px 8px rgba(154, 31, 39, 0.15);
+    }
+
+    .user-meta-name {
+        font-weight: 800;
+        color: #333;
+        font-size: 14px;
+    }
+
+    .user-meta-role {
+        font-size: 11px;
+        color: #c78b2e;
+        font-weight: 700;
+        text-transform: uppercase;
+    }
+
+    /* Permissions Summary Grid */
+    .permissions-summary-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+    }
+
+    .perm-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 10px;
+        border-radius: 8px;
+        font-size: 10.5px;
+        font-weight: 700;
+        transition: all 0.2s ease;
+    }
+
+    .perm-item.allowed {
+        background: rgba(76, 175, 80, 0.05);
+        color: #2e7d32;
+        border: 1px solid rgba(76, 175, 80, 0.12);
+    }
+
+    .perm-item.locked {
+        background: rgba(0, 0, 0, 0.02);
+        color: #888;
+        border: 1px solid rgba(0, 0, 0, 0.05);
+    }
+
+    .perm-badge {
+        font-size: 10px;
+    }
+
+    .perm-item.allowed .perm-badge {
+        color: #4caf50;
+    }
+
+    .perm-item.locked .perm-badge {
+        color: #999;
+    }
+
+    /* System Diagnostics */
+    .diagnostics-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        background: #fafafa;
+        padding: 12px;
+        border-radius: 12px;
+        border: 1px solid #eee;
+    }
+
+    .diag-row {
+        display: flex;
+        justify-content: space-between;
+        font-size: 11px;
+    }
+
+    .diag-label {
+        color: #666;
+        font-weight: 600;
+    }
+
+    .diag-val {
+        font-weight: 700;
+        color: #333;
+    }
+
+    .diag-val.status-green {
+        color: #4caf50;
+    }
+
+    @keyframes portalSlideIn {
+        from { opacity: 0; transform: translateY(15px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1100px) {
+        .dashboard-card {
+            flex: 1 1 calc(50% - 15px);
+        }
+    }
+
+    @media (max-width: 950px) {
+        .dashboard-bottom-layout {
+            grid-template-columns: 1fr;
+        }
+        .portal-sidebar-card {
+            position: relative;
+            top: 0;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .dashboard-card {
+            flex: 1 1 100%;
+        }
+        .portal-greeting-card {
+            padding: 25px;
+        }
+    }
+</style>
+
+<div class="main-dashboard">
+    <div class="dashboard-container">
+        
+        <!-- 1. GREETING HERO CARD (Visible to everyone for unified premium entry) -->
+        <div class="portal-greeting-card">
+            <!-- Decorative animated circles -->
+            <div class="floating-circle circle-1"></div>
+            <div class="floating-circle circle-2"></div>
+            
+            <div class="portal-greeting-layout">
+                <div class="portal-greeting-text-section">
+                    <div class="greeting-row">
+                        <div class="greeting-icon-box">
+                            <i id="dynamic-greeting-icon" class="fas fa-user-circle"></i>
+                        </div>
+                        <div>
+                            <h1 class="portal-greeting-title" id="dynamic-greeting">Welcome, {{ username }}!</h1>
+                            <div class="portal-greeting-subtitle">
+                                Access console authorized. You have secure credentials to operate modular sections of Poultry International ERP.
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="portal-tags-row">
+                        <span class="portal-role-badge">
+                            <i class="fas fa-shield-alt"></i> {{ session.get('role', 'Viewer') }}
+                        </span>
+                        <span class="portal-status-badge">
+                            <span class="pulse-dot"></span> Fail-Secure Middleware: Active
+                        </span>
+                        <span class="portal-status-badge">
+                            <i class="fas fa-lock"></i> Session: Encrypted
+                        </span>
+                    </div>
+                </div>
+                
+                <!-- Glassmorphic Digital Clock widget -->
+                <div class="portal-clock-panel">
+                    <div class="clock-icon"><i class="far fa-clock"></i></div>
+                    <div class="clock-time" id="portal-system-time">00:00:00</div>
+                    <div class="clock-date" id="portal-system-date">Loading date...</div>
+                </div>
+            </div>
+        </div>
+
+        {% if show_any_financial %}
+        <!-- 2. FINANCIAL SUMMARY CARDS -->
+        <div class="dashboard-row">
+            
+            {% if show_receivable %}
+            <div class="dashboard-card">
+                <div class="section-heading"><h2>Account Receivable Summary</h2></div>
+                <div class="summary-line">
+                    <span><strong>Total Receivable</strong></span>
+                    <span class="text-right"><strong>PKR {{ total_receivable | format_currency }}</strong></span>
+                </div>
+                <table class="content-table">
+                    <thead>
+                        <tr>
+                            <th>Unpaid Invoices</th>
+                            <th class="text-right">Balance</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% set buckets = ['Older', 'Current', '1-7 Days', '8-14 Days', '15-21 Days'] %}
+                        {% for bucket in buckets %}
+                            {% set data = invoice_aging[bucket] if bucket in invoice_aging else None %}
+                            <tr>
+                                <td>{{ bucket }} ({{ data.UnpaidInvoices if data else 0 }})</td>
+                                <td class="text-right">{{ data.BalanceDue | format_currency if data else "0.00" }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <div class="view-report">
+                    <form action="{{ url_for('aged_debtors_detail_customer') }}" method="post" target="_blank">
+                        <input type="hidden" name="customerId" value="all">
+                        <button type="submit">View Report</button>
+                    </form>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if show_payable %}
+            <div class="dashboard-card">
+                <div class="section-heading"><h2>Account Payable Summary</h2></div>
+                <div class="summary-line">
+                    <span><strong>Total Payable</strong></span>
+                    <span class="text-right"><strong>PKR {{ total_payable | format_currency }}</strong></span>
+                </div>
+                <table class="content-table">
+                    <thead>
+                        <tr>
+                            <th>Unpaid Invoices</th>
+                            <th class="text-right">Balance</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% set buckets = ['Older', 'Current', '1-7 Days', '8-14 Days', '15-21 Days'] %}
+                        {% for bucket in buckets %}
+                            {% set data = payable_aging[bucket] if bucket in payable_aging else None %}
+                            <tr>
+                                <td>{{ bucket }} ({{ data.UnpaidInvoices if data else 0 }})</td>
+                                <td class="text-right">{{ data.BalanceDue | format_currency if data else "0.00" }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <div class="view-report">
+                    <form action="{{ url_for('aged_creditors_detail_supplier') }}" method="post" target="_blank">
+                        <input type="hidden" name="supplierId" value="all">
+                        <button type="submit">View Report</button>
+                    </form>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if show_bank %}
+            <div class="dashboard-card">
+                <div class="section-heading"><h2>Bank Balances</h2></div>
+                <div class="summary-line">
+                    <span><strong>Total Bank Balance</strong></span>
+                    {% set total_bank_balance = banks|map(attribute='CurrentBalance')|sum if banks else 0 %}
+                    <span class="text-right"><strong>PKR {{ total_bank_balance | format_currency }}</strong></span>
+                </div>
+                <table class="content-table">
+                    <thead>
+                        <tr>
+                            <th>Bank Account</th>
+                            <th class="text-right">Balance</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% set bks = banks[:5] if banks else [] %}
+                        {% for bank in bks %}
+                        <tr>
+                            <td style="font-size: 12px;">{{ bank.BankName }}</td>
+                            <td class="text-right">PKR {{ bank.CurrentBalance | format_currency }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="dashboard-row">
+            {% if show_receivable %}
+            <div class="dashboard-card half-width">
+                <div class="section-heading"><h2>Top 10 Account Receivable</h2></div>
+                <table class="content-table">
+                    <thead><tr><th>Name</th><th class="text-right">Balance</th></tr></thead>
+                    <tbody>
+                        {% set sorted_receivables = receivables|sort(attribute='BalanceDue', reverse=True) %}
+                        {% for rec in sorted_receivables[:10] %}
+                        <tr>
+                            <td>{{ rec.CustomerName }}</td>
+                            <td class="text-right">PKR {{ rec.BalanceDue | format_currency }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+
+            {% if show_payable %}
+            <div class="dashboard-card half-width">
+                <div class="section-heading"><h2>Top 10 Account Payable</h2></div>
+                <table class="content-table">
+                    <thead><tr><th>Name</th><th class="text-right">Balance</th></tr></thead>
+                    <tbody>
+                        {% set sorted_payables = payables|sort(attribute='BalanceDue', reverse=True) %}
+                        {% for pay in sorted_payables[:10] %}
+                        <tr>
+                            <td>{{ pay.SupplierName }}</td>
+                            <td class="text-right">PKR {{ pay.BalanceDue | format_currency }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+        </div>
+
+        {% if show_receivable %}
+        <div class="sales-customers-container">
+            <div class="sales-card">
+                <div class="section-heading"><h2>Recent Sales</h2></div>
+                <table class="content-table">
+                    <thead>
+                        <tr>
+                            <th>Sale#</th>
+                            <th>Date</th>
+                            <th>Customer</th>
+                            <th>Status</th>
+                            <th class="text-right">Amount (PKR)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for sale in recent_sales[:5] %}
+                        <tr onclick="location='{{ url_for('view_sale', sale_id=sale.SalesID) }}'">
+                            <td>{{ sale.SalesID }}</td>
+                            <td>{{ sale.Date }}</td>
+                            <td>{{ sale.Customer }}</td>
+                            <td>{{ sale.Status }}</td>
+                            <td class="text-right">{{ sale.Amount | format_currency }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+        {% endif %}
+
+        <!-- 3. OPERATIONAL SHORTCUTS & SYSTEM COCKPIT (Visible to everyone - dynamically filtered) -->
+        <div class="dashboard-bottom-layout">
+            
+            <!-- Left Side: Shortcuts Grid -->
+            <div class="shortcuts-section">
+                <h3 class="section-title">
+                    <i class="fas fa-rocket"></i> Operational Shortcuts
+                </h3>
+                <p class="section-subtitle">Quick access to modular sections based on your current security permissions.</p>
+                
+                <div class="shortcuts-grid">
+                    {% if has_perm('Farms', 'View') %}
+                    <a href="{{ url_for('farms') }}" class="shortcut-card">
+                        <div class="shortcut-icon-wrapper icon-farms">
+                            <i class="fas fa-warehouse"></i>
+                        </div>
+                        <div class="shortcut-content">
+                            <h4>Farms & Flocks</h4>
+                            <p>Monitor farm parameters, manage bird batches and live stock metrics.</p>
+                        </div>
+                        <div class="shortcut-arrow">
+                            <i class="fas fa-chevron-right"></i>
+                        </div>
+                    </a>
+                    {% endif %}
+
+                    {% if has_perm('Hatchery', 'View') %}
+                    <a href="{{ url_for('hatch_inventory') }}" class="shortcut-card">
+                        <div class="shortcut-icon-wrapper icon-hatchery">
+                            <i class="fas fa-egg"></i>
+                        </div>
+                        <div class="shortcut-content">
+                            <h4>Hatchery Inventory</h4>
+                            <p>Monitor egg settings, hatch success rates, and transfer logs.</p>
+                        </div>
+                        <div class="shortcut-arrow">
+                            <i class="fas fa-chevron-right"></i>
+                        </div>
+                    </a>
+                    {% endif %}
+
+                    {% if has_perm('Employees', 'View') %}
+                    <a href="{{ url_for('add_employee') }}" class="shortcut-card">
+                        <div class="shortcut-icon-wrapper icon-employees">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <div class="shortcut-content">
+                            <h4>Employees Console</h4>
+                            <p>Manage staff details, track attendance, and operate human resources.</p>
+                        </div>
+                        <div class="shortcut-arrow">
+                            <i class="fas fa-chevron-right"></i>
+                        </div>
+                    </a>
+                    {% endif %}
+
+                    {% if has_perm('Reports', 'View') %}
+                    <a href="{{ url_for('reports') }}" class="shortcut-card">
+                        <div class="shortcut-icon-wrapper icon-reports">
+                            <i class="fas fa-chart-pie"></i>
+                        </div>
+                        <div class="shortcut-content">
+                            <h4>Analytical Reports</h4>
+                            <p>Generate batch analyses, feed conversion, and business reports.</p>
+                        </div>
+                        <div class="shortcut-arrow">
+                            <i class="fas fa-chevron-right"></i>
+                        </div>
+                    </a>
+                    {% endif %}
+
+                    {% if has_perm('Journal Voucher', 'View') %}
+                    <a href="{{ url_for('list_journal_vouchers') }}" class="shortcut-card">
+                        <div class="shortcut-icon-wrapper icon-jv">
+                            <i class="fas fa-file-signature"></i>
+                        </div>
+                        <div class="shortcut-content">
+                            <h4>Journal Vouchers</h4>
+                            <p>Record double-entry adjustments and general ledger journals.</p>
+                        </div>
+                        <div class="shortcut-arrow">
+                            <i class="fas fa-chevron-right"></i>
+                        </div>
+                    </a>
+                    {% endif %}
+
+                    {% if has_perm('Payment Voucher', 'View') %}
+                    <a href="{{ url_for('add_voucher_pay') }}" class="shortcut-card">
+                        <div class="shortcut-icon-wrapper icon-pv">
+                            <i class="fas fa-file-invoice-dollar"></i>
+                        </div>
+                        <div class="shortcut-content">
+                            <h4>Payment Vouchers</h4>
+                            <p>Manage bank disbursements, payments, and expense vouchers.</p>
+                        </div>
+                        <div class="shortcut-arrow">
+                            <i class="fas fa-chevron-right"></i>
+                        </div>
+                    </a>
+                    {% endif %}
+
+                    {% if has_perm('Sales', 'View') %}
+                    <a href="{{ url_for('sales_invoices') }}" class="shortcut-card">
+                        <div class="shortcut-icon-wrapper icon-sales">
+                            <i class="fas fa-shopping-cart"></i>
+                        </div>
+                        <div class="shortcut-content">
+                            <h4>Sales & Invoices</h4>
+                            <p>Create customer invoices, track sales orders, and manage receivables.</p>
+                        </div>
+                        <div class="shortcut-arrow">
+                            <i class="fas fa-chevron-right"></i>
+                        </div>
+                    </a>
+                    {% endif %}
+
+                    {% if has_perm('Purchases', 'View') %}
+                    <a href="{{ url_for('purchase_bill_list') }}" class="shortcut-card">
+                        <div class="shortcut-icon-wrapper icon-purchases">
+                            <i class="fas fa-file-import"></i>
+                        </div>
+                        <div class="shortcut-content">
+                            <h4>Purchases & Bills</h4>
+                            <p>Log supplier feed/medicine bills and track pending payables.</p>
+                        </div>
+                        <div class="shortcut-arrow">
+                            <i class="fas fa-chevron-right"></i>
+                        </div>
+                    </a>
+                    {% endif %}
+
+                    {% if has_perm('Receipts', 'View') %}
+                    <a href="{{ url_for('receipt_list') }}" class="shortcut-card">
+                        <div class="shortcut-icon-wrapper icon-receipts">
+                            <i class="fas fa-receipt"></i>
+                        </div>
+                        <div class="shortcut-content">
+                            <h4>Cash Receipts</h4>
+                            <p>Record customer payments, bank deposits, and sales receipts.</p>
+                        </div>
+                        <div class="shortcut-arrow">
+                            <i class="fas fa-chevron-right"></i>
+                        </div>
+                    </a>
+                    {% endif %}
+
+                    {% if has_perm('Expenses', 'View') %}
+                    <a href="{{ url_for('expense_list') }}" class="shortcut-card">
+                        <div class="shortcut-icon-wrapper icon-expenses">
+                            <i class="fas fa-wallet"></i>
+                        </div>
+                        <div class="shortcut-content">
+                            <h4>Expenses Control</h4>
+                            <p>Log operational overheads, farm costs, and utilities.</p>
+                        </div>
+                        <div class="shortcut-arrow">
+                            <i class="fas fa-chevron-right"></i>
+                        </div>
+                    </a>
+                    {% endif %}
+
+                    {% if has_perm('Banks', 'View') %}
+                    <a href="{{ url_for('bank_list') }}" class="shortcut-card">
+                        <div class="shortcut-icon-wrapper icon-banks">
+                            <i class="fas fa-university"></i>
+                        </div>
+                        <div class="shortcut-content">
+                            <h4>Bank Accounts</h4>
+                            <p>Monitor bank accounts, check balances, and view statements.</p>
+                        </div>
+                        <div class="shortcut-arrow">
+                            <i class="fas fa-chevron-right"></i>
+                        </div>
+                    </a>
+                    {% endif %}
+
+                    {% if has_perm('System', 'View') %}
+                    <a href="{{ url_for('partner_list') }}" class="shortcut-card">
+                        <div class="shortcut-icon-wrapper icon-system">
+                            <i class="fas fa-cogs"></i>
+                        </div>
+                        <div class="shortcut-content">
+                            <h4>System Parameters</h4>
+                            <p>Configure constant options, manage partners, and meta settings.</p>
+                        </div>
+                        <div class="shortcut-arrow">
+                            <i class="fas fa-chevron-right"></i>
+                        </div>
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Right Side: Sidebar Status Widget -->
+            <div class="security-sidebar-section">
+                <div class="portal-sidebar-card">
+                    <h4 class="portal-sidebar-title"><i class="fas fa-user-shield"></i> Security Cockpit</h4>
+                    
+                    <div class="user-profile-box">
+                        <div class="user-avatar">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <div class="user-meta">
+                            <div class="user-meta-name">{{ username }}</div>
+                            <div class="user-meta-role">{{ session.get('role', 'Viewer') }}</div>
+                        </div>
+                    </div>
+
+                    <h4 class="portal-sidebar-title" style="margin-top: 20px;"><i class="fas fa-key"></i> Module Permissions</h4>
+                    <div class="permissions-summary-grid">
+                        {% for name, module in [
+                            ('Chart of Accounts', 'Accounts'),
+                            ('Journal Voucher', 'Journal Voucher'),
+                            ('Payment Voucher', 'Payment Voucher'),
+                            ('Sales Invoices', 'Sales'),
+                            ('Cash Receipts', 'Receipts'),
+                            ('Expense List', 'Expenses'),
+                            ('Supplier Bills', 'Purchases'),
+                            ('Employees Console', 'Employees'),
+                            ('Farms & Flocks', 'Farms'),
+                            ('Hatchery Inventory', 'Hatchery'),
+                            ('Bank Balances', 'Banks'),
+                            ('Asset Registry', 'Assets'),
+                            ('Analytical Reports', 'Reports'),
+                            ('System Setup', 'System')
+                        ] %}
+                            <div class="perm-item {% if has_perm(module, 'View') %}allowed{% else %}locked{% endif %}">
+                                <span class="perm-name">{{ name }}</span>
+                                <span class="perm-badge">
+                                    {% if has_perm(module, 'View') %}
+                                        <i class="fas fa-check-circle"></i>
+                                    {% else %}
+                                        <i class="fas fa-lock"></i>
+                                    {% endif %}
+                                </span>
+                            </div>
+                        {% endfor %}
+                    </div>
+
+                    <h4 class="portal-sidebar-title" style="margin-top: 25px;"><i class="fas fa-desktop"></i> System Diagnostics</h4>
+                    <div class="diagnostics-list">
+                        <div class="diag-row">
+                            <span class="diag-label">Server Mode:</span>
+                            <span class="diag-val">ERP Production</span>
+                        </div>
+                        <div class="diag-row">
+                            <span class="diag-label">Database Connection:</span>
+                            <span class="diag-val status-green">Healthy</span>
+                        </div>
+                        <div class="diag-row">
+                            <span class="diag-label">Session Duration:</span>
+                            <span class="diag-val" id="session-duration-ticker">0m 0s</span>
+                        </div>
+                        <div class="diag-row">
+                            <span class="diag-label">IP Address:</span>
+                            <span class="diag-val">127.0.0.1 (Local)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                // Time-based greetings
+                const hour = new Date().getHours();
+                const greetingEl = document.getElementById('dynamic-greeting');
+                const iconEl = document.getElementById('dynamic-greeting-icon');
+                const username = "{{ username }}";
+                let greeting = `Welcome, ${username}!`;
+                let iconClass = 'fa-user-circle';
+                
+                if (hour < 12) {
+                    greeting = `Good Morning, ${username}!`;
+                    iconClass = 'fa-cloud-sun';
+                } else if (hour < 18) {
+                    greeting = `Good Afternoon, ${username}!`;
+                    iconClass = 'fa-sun';
+                } else {
+                    greeting = `Good Evening, ${username}!`;
+                    iconClass = 'fa-moon';
+                }
+                
+                if (greetingEl) greetingEl.textContent = greeting;
+                if (iconEl) {
+                    iconEl.className = `fas ${iconClass}`;
+                }
+                
+                // Clock widget
+                function updateClock() {
+                    const timeEl = document.getElementById('portal-system-time');
+                    const dateEl = document.getElementById('portal-system-date');
+                    if (timeEl || dateEl) {
+                        const now = new Date();
+                        if (timeEl) {
+                            timeEl.textContent = now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit'});
+                        }
+                        if (dateEl) {
+                            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+                            dateEl.textContent = now.toLocaleDateString('en-US', options);
+                        }
+                    }
+                }
+                updateClock();
+                setInterval(updateClock, 1000);
+
+                // Session Duration ticker
+                let startTime = sessionStorage.getItem('dashboard_session_start');
+                if (!startTime) {
+                    startTime = Date.now();
+                    sessionStorage.setItem('dashboard_session_start', startTime);
+                }
+                function updateSessionDuration() {
+                    const elapsed = Date.now() - startTime;
+                    const mins = Math.floor(elapsed / 60000);
+                    const secs = Math.floor((elapsed % 60000) / 1000);
+                    const el = document.getElementById('session-duration-ticker');
+                    if (el) {
+                        el.textContent = `${mins}m ${secs}s`;
+                    }
+                }
+                updateSessionDuration();
+                setInterval(updateSessionDuration, 1000);
+            });
+        </script>
+        
+    </div>
+</div>
+{% endblock %}

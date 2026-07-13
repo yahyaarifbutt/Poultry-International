@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<configuration>
+  <appSettings>
+    <!-- Flask WSGI handler: app.py contains "app = Flask(__name__)" -->
+    <add key="WSGI_HANDLER" value="app.app" />
+    <add key="PYTHONPATH" value="C:\inetpub\wwwroot\FlaskLedger" />
+    <add key="WSGI_LOG" value="C:\inetpub\wwwroot\FlaskLedger\wfastcgi.log" />
+  </appSettings>
+
+  <system.webServer>
+    <handlers>
+      <add name="PythonHandler"
+           path="*"
+           verb="*"
+           modules="FastCgiModule"
+           scriptProcessor="C:\Python313\python.exe|C:\Python313\Lib\site-packages\wfastcgi.py"
+           resourceType="Unspecified"
+           requireAccess="Script" />
+    </handlers>
+  </system.webServer>
+</configuration>

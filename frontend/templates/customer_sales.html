@@ -1,0 +1,36 @@
+<!-- templates/customer_sales.html -->
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="dashboard-container">
+    <h3>Customer Sales</h3>
+    {% if has_perm('Sales', 'View', strict=True) %}
+    <table>
+        <thead>
+            <tr>
+                <th>Sale#</th>
+                <th>Date</th>
+                <th>Customer</th>
+                <th>Status</th>
+                <th>Amount ($)</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for sale in customer_sales %}
+            <tr>
+                <td>{{ sale[0] }}</td>
+                <td>{{ sale[1] }}</td>
+                <td>{{ sale[2] }}</td>
+                <td><span class="status {{ sale[3]|lower }}">{{ sale[3] }}</span></td>
+                <td>{{ "%.2f"|format(sale[4]) }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="alert alert-warning text-center" style="margin-top: 20px; background-color: #fff3cd; color: #856404; padding: 15px; border-radius: 8px; font-weight: bold; border: 1px solid #ffeeba;">
+        <i class="fas fa-exclamation-triangle"></i> You do not have permission to view the customer sales data.
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

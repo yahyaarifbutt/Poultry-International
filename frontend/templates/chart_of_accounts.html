@@ -1,0 +1,327 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+<style>
+/* ─── table (unchanged) ─────────────────────────────────────────── */
+.table              { width:100%; border-collapse:separate; border-spacing:0; background:#fff; }
+.table thead        { background:#c78b2e; color:#fff; font-size:14px; text-transform:uppercase; font-weight:700; }
+.table thead th     { padding:12px; }
+.table tbody tr     { transition:.2s }
+.table tbody tr:nth-child(even){ background:#f9f9f9 }
+.table tbody tr:hover{ background:rgba(199,139,46,.1); cursor:pointer }
+
+/* --- UPDATED: This adds the dots for long text --- */
+.table td { 
+    padding:12px; 
+    font-size:14px; 
+    white-space:nowrap;
+    max-width: 180px;         /* Triggers the ... when text is longer than 180px */
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+
+
+/* --- NEW: This stops the ID and Action buttons from getting dots --- */
+.table td:nth-child(1),
+.table td:nth-child(7) {
+    max-width: none;
+    overflow: visible;
+}
+
+/* --- The rest is unchanged from your original code --- */
+.table thead th:nth-child(5),
+.table thead th:nth-child(6){ text-align:right!important }
+.table thead th:nth-child(7){ text-align:center!important }
+.table td:nth-child(5),
+.table td:nth-child(6){ font-weight:600; font-size:15px; text-align:right }
+.table td:nth-child(7){ text-align:center }
+/* ─── status badges (names now match Completed / Pending / Cancelled) ─── */
+.status-badge        { padding:6px 12px; border-radius:20px; font-size:13px;
+                       font-weight:600; text-transform:uppercase; display:inline-block;
+                       box-shadow:0 2px 4px rgba(0,0,0,.1); }
+.status-badge.completed { background:#d4edda; color:#155724; }   /* green */
+.status-badge.pending   { background:#fff3cd; color:#856404; }   /* amber */
+.status-badge.cancelled { background:#f8d7da; color:#721c24; }   /* red  */
+/* feel free to tweak colours */
+.table-responsive   { overflow-x:auto; -webkit-overflow-scrolling:touch }
+
+
+
+/* Center align Account Type (3rd column) and Parent Account ID (5th column) */
+.table thead th:nth-child(3),
+.table thead th:nth-child(5),
+.table tbody td:nth-child(3),
+.table tbody td:nth-child(5) {
+    text-align: center !important;
+}
+
+/* Unified Button Styling */
+.btn {
+  background-color: #c78b2e;
+  color: white;
+  padding: 10px 26px;
+  border: none;
+  border-radius: 25px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background-color 0.3s ease, transform 0.2s ease;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
+  min-width: 160px;
+  text-align: center;
+  text-decoration: none;
+  display: inline-block;
+}
+
+/* Hover Effect */
+.btn:hover {
+  background-color: #e0a848;
+  transform: translateY(-2px);
+}
+
+/* Active Effect */
+.btn:active {
+  background-color: #b07a26;
+  transform: translateY(0);
+}
+
+
+/* Delete button (already provided) */
+.btn-delete {
+  background-color: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 16px;
+  color: #9a1f27;
+  transition: transform 0.3s, color 0.2s;
+}
+
+.btn-delete:hover {
+  color: #c00;
+  transform: scale(1.3);
+}
+
+.btn-delete i {
+  font-size: 18px;
+  vertical-align: middle;
+}
+
+/* Edit button */
+.btn-edit {
+  background-color: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 16px;
+  color: #c78b2e;
+  margin-right: 8px;
+  transition: transform 0.3s, color 0.2s;
+}
+
+.btn-edit:hover {
+  color: #856404;
+  transform: scale(1.3);
+}
+
+.btn-edit i {
+  font-size: 18px;
+  vertical-align: middle;
+}
+
+
+.pagination-container {
+  display: flex;
+  justify-content: flex-end;
+  margin: 5px 0 0;
+  padding-right: 15px;
+}
+
+.pagination-controls {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  font-size: 15px;
+}
+
+.page-info {
+  color: #555;
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.page-link {
+  color: #c78b2e;
+  text-decoration: none;
+  font-weight: bold;
+  padding: 4px 10px;
+  border-radius: 6px;
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.page-link:hover {
+  background-color: #f4e3c1;
+  color: #9a1f27;
+}
+
+.record-info {
+  font-size: 15px;
+  color: #c78b2e;
+  font-weight: 600;
+}
+
+
+
+
+
+/* --- Custom Tooltip Styling --- */
+.custom-tooltip {
+  position: absolute;
+  background-color: #fcf5ea; /* Solid cream matching your row hover */
+  border: 1px solid #c78b2e; /* Theme border color */
+  color: #333;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+  pointer-events: none; /* Prevents tooltip from blocking clicks */
+  z-index: 9999;
+  display: none; /* Hidden by default */
+  white-space: normal; 
+  max-width: 300px; /* Prevents it from being endlessly wide */
+}
+</style>
+
+<div class="container" style="padding: 20px;">
+  <!-- Header with title and Create New button -->
+   <div id="custom-tooltip" class="custom-tooltip"></div>
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+    <h2 style="color: #9a1f27; margin: 0;">Chart of Accounts</h2>
+    {% if has_perm('Accounts', 'Create') %}
+    <a href="{{ url_for('create_account') }}" class="btn">
+      Add New Account
+    </a>
+    {% endif %}
+  </div>
+
+  <!-- Accounts Table -->
+  {% if has_perm('Accounts', 'View', strict=True) %}
+  <div class="table-responsive">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Account ID</th>
+        <th>Account Name</th>
+        <th>Account Type</th>
+        <th>Description</th>
+        <th>Parent Account ID</th>
+        <th>Parent A/C Name</th>
+        <th style="text-align: center;">Action</th>  
+      </tr>
+    </thead>
+<tbody>
+  {% for acc in accounts %}
+  <tr onclick="location.href='{{ url_for('create_account') }}?view=1&id={{ acc.AccountID }}'">
+    
+    <td>{{ acc.AccountID }}</td>
+    <td>{{ acc.AccountName }}</td>
+    <td>{{ acc.AccountType }}</td>
+    <td>{{ acc.Description }}</td>
+    <td>{{ acc.ParentAccountID or 'None' }}</td>
+    <td>{{ acc.ParentDescription }}</td>
+    
+    <td class="text-center" onclick="event.stopPropagation();">
+      {% if has_perm('Accounts', 'Edit') %}
+      <button type="button" class="btn-edit"
+        onclick="window.location.href='{{ url_for('create_account') }}?edit=1&id={{ acc.AccountID }}'">
+        <i class="fas fa-edit"></i>
+      </button>
+      {% endif %}
+
+      {% if has_perm('Accounts', 'Delete') %}
+      <button type="button" class="btn-delete" onclick="deleteAccount('{{ acc.AccountID }}')">
+        <i class="fas fa-trash-alt"></i>
+      </button>
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</tbody>
+
+  </table>
+
+
+  <div class="pagination-container" style="justify-content: space-between; margin-top:10px;">
+
+  <div class="record-info">
+    Showing {{ start_index }} to {{ end_index }} of {{ total_records }}
+  </div>
+
+  <div class="pagination-controls">
+
+    {% if page > 1 %}
+      <a href="{{ url_for('chart_of_accounts', page=page-1) }}" class="page-link">
+        ← Previous
+      </a>
+    {% endif %}
+
+    <span class="page-info">
+      Page {{ page }} of {{ total_pages }}
+    </span>
+
+    {% if page < total_pages %}
+      <a href="{{ url_for('chart_of_accounts', page=page+1) }}" class="page-link">
+        Next →
+      </a>
+    {% endif %}
+
+  </div>
+</div>
+</div>
+{% else %}
+<div class="alert alert-warning text-center" style="margin-top: 20px; background-color: #fff3cd; color: #856404; padding: 15px; border-radius: 8px; font-weight: bold; border: 1px solid #ffeeba;">
+    <i class="fas fa-exclamation-triangle"></i> You do not have permission to view the ledger accounts list data.
+</div>
+{% endif %}
+</div>
+
+
+
+<script>
+function deleteAccount(accountId) {
+  if (confirm("Are you sure you want to delete this account?")) {
+    window.location.href = "/delete_account/" + accountId;
+  }
+}
+
+// --- ADD THIS LOGIC FOR THE TOOLTIP ---
+document.addEventListener("DOMContentLoaded", function() {
+  const tooltip = document.getElementById("custom-tooltip");
+  const tableCells = document.querySelectorAll(".table td");
+
+  tableCells.forEach(cell => {
+    // When mouse enters the cell
+    cell.addEventListener("mouseenter", function(e) {
+      // Check if the text is truncated (actual width > visible width)
+      if (this.offsetWidth < this.scrollWidth) {
+        tooltip.textContent = this.textContent.trim();
+        tooltip.style.display = "block";
+        
+        // Position the tooltip slightly above the cell
+        const rect = this.getBoundingClientRect();
+        tooltip.style.left = (rect.left + window.scrollX) + "px";
+        tooltip.style.top = (rect.top + window.scrollY - tooltip.offsetHeight - 5) + "px";
+      }
+    });
+
+    // When mouse leaves the cell, hide it
+    cell.addEventListener("mouseleave", function() {
+      tooltip.style.display = "none";
+    });
+  });
+});
+</script>
+
+{% endblock %}

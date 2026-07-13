@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+
+    <title>Poultry International</title>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Your CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+
+    <!-- Select2 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <!-- Select2 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+    <!-- ✅ SweetAlert2 (you use Swal.fire below) -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    {% block extra_css %}{% endblock %}
+
+<style>
+    /* Flexbox layout for wrapper */
+    .wrapper {
+        display: flex;
+        min-height: 100vh;
+        transition: all 0.3s ease;
+    }
+
+    /* Sidebar adjustments */
+    .sidebar {
+        width: 250px;
+        height: 100vh;
+        background-color: #F0EDEA; /* Pampas */
+        position: fixed;
+        left: 0;
+        top: 0;
+        padding: 20px;
+        overflow-y: auto;
+        transition: width 0.3s ease;
+        box-shadow: 2px 0 5px rgba(0, 0, 0, 0.1);
+        z-index: 1000;
+        flex-shrink: 0; /* Prevent sidebar from shrinking */
+    }
+
+    .sidebar.collapsed {
+        width: 60px;
+        overflow: hidden;
+    }
+
+    /* Top Navbar adjustments */
+    .top-navbar {
+        height: 60px;
+        background-color: #f8a339; /* Sea Buckthorn */
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 20px;
+        position: fixed;
+        left: 250px;
+        top: 0;
+        width: calc(100% - 250px);
+        z-index: 1200;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        color: #ffffff;
+        transition: left 0.3s ease, width 0.3s ease;
+    }
+
+    .sidebar.collapsed ~ .top-navbar {
+        left: 60px;
+        width: calc(100% - 60px);
+    }
+
+    /* ✅ SINGLE SOURCE OF TRUTH: Content layout when sidebar toggles */
+    .content {
+        flex-grow: 1;
+        min-height: 100vh;
+        background-color: #fef3e7; /* Pampas */
+        transition: margin-left 0.3s ease, width 0.3s ease;
+        overflow-x: hidden;        /* Prevent horizontal scrolling */
+        padding: 20px;
+        padding-top: 80px;         /* Offset for navbar */
+        margin-left: 250px;
+        width: calc(100% - 250px);
+    }
+
+    .sidebar.collapsed ~ .content {
+        margin-left: 60px;
+        width: calc(100% - 60px);
+    }
+
+    /* Ensure container adapts */
+    .container {
+        max-width: 100%; /* Allow full width */
+        margin: 0 auto;
+    }
+
+    /* Fix table layout */
+    .form-table {
+        width: 100%;
+        table-layout: fixed; /* Ensure columns adjust properly */
+        border-collapse: collapse;
+    }
+
+    /* Ensure table columns are flexible */
+    .form-table th,
+    .form-table td {
+        white-space: nowrap; /* Prevent text wrapping */
+        text-align: center;
+        padding: 8px;
+        word-wrap: break-word;
+        overflow: hidden;
+    }
+
+    /* Ensure input fields don't exceed their container */
+    .form-table td input,
+    .form-table td select {
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    /* Prevent table from breaking the layout */
+    .table-wrapper {
+        width: 100%;
+        overflow-x: hidden; /* Ensures no horizontal scroll */
+    }
+
+    /* Hide text in collapsed sidebar */
+    .sidebar.collapsed .sidebar-menu span {
+        display: none; /* Hide all span text */
+    }
+
+    .sidebar.collapsed .sidebar-menu a {
+        justify-content: center; /* Center the icon */
+        padding: 10px 0; /* Adjust padding for centered icon */
+    }
+
+    .sidebar.collapsed .menu-item .submenu {
+        display: none !important; /* Ensure submenus are hidden */
+    }
+
+    /* Sidebar menu item styling */
+    .sidebar-menu li {
+        margin-bottom: 10px; /* Consistent vertical spacing between menu items */
+    }
+
+    .sidebar-menu li:last-child {
+        margin-bottom: 0; /* Remove margin from the last item */
+    }
+
+    .sidebar-menu a {
+        display: flex; /* Use flexbox for icon and text alignment */
+        align-items: center; /* Vertically center icon and text */
+        padding: 10px 15px; /* Consistent padding for all items */
+        color: #0B0B0B; /* Cod Gray, match your original text color */
+        text-decoration: none;
+        transition: background-color 0.3s ease;
+    }
+
+    .sidebar-menu a i {
+        margin-right: 15px; /* Fixed spacing between icon and text */
+        font-size: 16px; /* Consistent icon size */
+    }
+
+    .sidebar-menu a:hover {
+        background-color: #FFDAB9; /* Peach Puff, softer hover effect */
+        color: #0B0B0B; /* Keep text color readable */
+    }
+
+    /* Submenu styling */
+    .submenu {
+        display: none; /* Hidden by default */
+        background-color: #F9F9F9; /* Softer off-white background */
+        border: 1px solid #E0E0E0; /* Subtle border */
+        border-radius: 5px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05); /* Softer shadow */
+        padding: 10px 0;
+        margin-left: 40px; /* Increased indent for hierarchy */
+        margin-top: 8px; /* Space above submenu */
+        margin-bottom: 8px; /* Space below submenu */
+    }
+
+    .menu-item.active .submenu {
+        display: block; /* Show submenu when parent is active */
+    }
+
+    .submenu li {
+        margin-bottom: 3px;
+    }
+
+    .submenu a {
+        color: #0B0B0B; /* Cod Gray, match your original text color */
+        font-size: 14px;
+        padding: 10px 25px; /* Increased padding for better readability */
+        display: block;
+        text-decoration: none;
+        transition: background-color 0.3s ease, color 0.3s ease;
+    }
+
+    .submenu a:hover {
+        background-color: #FFDAB9; /* Peach Puff, softer peach-orange hover */
+        color: #0B0B0B; /* Keep text color for readability */
+    }
+</style>
+
+</head>  <!-- ✅ FIXED: Close head properly -->
+
+<body>
+    <div class="wrapper">
+        <!-- Sidebar -->
+        <nav class="sidebar" id="sidebar">
+            <div class="sidebar-container">
+                <!-- Logo -->
+                <div class="logo">
+                    <span class="short-text" style="display: none;">PI</span>
+                    <small class="full-text">Poultry International</small>
+                </div>
+
+                <!-- Sidebar Menu -->
+                <ul class="sidebar-menu">
+                    {% if session.get('user_id') %}
+                        <li>
+                            <a href="{{ url_for('dashboard') }}">
+                                <i class="fas fa-tachometer-alt"></i> <span>Dashboard</span>
+                            </a>
+                        </li>
+                        
+                        {% if has_perm('Sales', 'View') or has_perm('Receipts', 'View') %}
+                            <li class="menu-item">
+                                <a href="#">
+                                    <i class="fas fa-dollar-sign"></i> <span>Sales</span>
+                                </a>
+                                <ul class="submenu">
+                                    {% if has_perm('Sales', 'View') %}
+                                        <li><a href="{{ url_for('sales_invoices') }}">Sales Invoices</a></li>
+                                    {% endif %}
+                                    {% if has_perm('Receipts', 'View') %}
+                                        <li><a href="{{ url_for('receipt_list') }}">Receipts</a></li>
+                                    {% endif %}
+                                </ul>
+                            </li>
+                        {% endif %}
+
+                        {% if has_perm('Purchases', 'View') %}
+                            <li class="menu-item">
+                                <a href="#">
+                                    <i class="fas fa-shopping-cart"></i> <span>Purchase</span>
+                                </a>
+                                <ul class="submenu">
+                                    <li><a href="{{ url_for('purchase_bill') }}">Purchase Bills</a></li>
+                                    <li><a href="{{ url_for('purchase_bill_list') }}">Bill Payments</a></li>
+                                </ul>
+                            </li>
+                        {% endif %}
+
+                        {% if has_perm('Expenses', 'View') %}
+                            <li class="menu-item">
+                                <a href="{{ url_for('expense_list') }}">
+                                    <i class="fas fa-money-bill-wave"></i> <span>Expense</span>
+                                </a>
+                            </li>
+                        {% endif %}
+
+                        {% if has_perm('Farms', 'View') %}
+                            <li class="menu-item">
+                                <a href="{{ url_for('flock_list') }}">
+                                    <i class="fas fa-users"></i> <span>Flock</span>
+                                </a>
+                            </li>
+                        {% endif %}
+
+                        {% if has_perm('Hatchery', 'View') %}
+                            <li class="menu-item">
+                                <a href="{{ url_for('hatch_inventory') }}">
+                                    <i class="fas fa-egg"></i> <span>Hatchery</span>
+                                </a>
+                            </li>
+                        {% endif %}
+
+                        {% if has_perm('Accounts', 'View') or has_perm('Journal Voucher', 'View') or has_perm('Payment Voucher', 'View') %}
+                        <li class="menu-item">
+                            <a href="#">
+                                <i class="fas fa-book"></i> <span>Vouchers</span>
+                            </a>
+                            <ul class="submenu">
+                                {% if has_perm('Accounts', 'View') or has_perm('Journal Voucher', 'View') %}
+                                    <li><a href="{{ url_for('list_journal_vouchers') }}">Journal Vouchers</a></li>
+                                {% endif %}
+                                {% if has_perm('Accounts', 'View') or has_perm('Payment Voucher', 'View') or has_perm('Payment Voucher', 'Create') %}
+                                    <li><a href="{{ url_for('add_voucher_pay') }}">Payment Vouchers</a></li>
+                                {% endif %}
+                            </ul>
+                        </li>
+                        {% endif %}
+
+                        {% if has_perm('Reports', 'View') %}
+                            <li class="menu-item">
+                                <a href="{{ url_for('reports') }}">
+                                    <i class="fas fa-chart-line"></i> <span>Reports</span>
+                                </a>
+                            </li>
+                        {% endif %}
+
+                        {% if session.get('role') == 'admin' %}
+                            <li>
+                                <a href="{{ url_for('admin_dashboard') }}">
+                                    <i class="fas fa-tools"></i> <span>Admin Dashboard</span>
+                                </a>
+                            </li>
+                        {% endif %}
+                    {% endif %}
+                </ul>
+            </div>
+        </nav>
+
+        <!-- Top Navbar -->
+        <nav class="top-navbar">
+            <button id="sidebarToggle" class="sidebar-toggle-btn">☰</button>
+            <div class="top-navbar-right">
+                {% if session.get('user_id') and request.endpoint not in ['login', 'register'] %}
+                    <div class="username-container">
+                        <i class="fas fa-user"></i>
+                        <span class="username-text">{{ session.get('username', 'User') }}</span>
+                    </div>
+
+                    <form action="{{ url_for('logout') }}" method="POST" class="logout-form" style="display: inline;">
+                        <button type="submit" class="logout-btn">Logout</button>
+                    </form>
+
+                    {% set show_settings_cog = session.get('role') == 'admin' or has_perm('System', 'View') or has_perm('Accounts', 'View') or has_perm('Sales', 'View') or has_perm('Receipts', 'View') or has_perm('Purchases', 'View') or has_perm('Farms', 'View') or has_perm('Hatchery', 'View') or has_perm('Employees', 'View') or has_perm('Assets', 'View') or has_perm('Banks', 'View') %}
+                    {% if show_settings_cog %}
+                        <button id="settingsButton" class="settings-btn">
+                            <i class="fas fa-cog"></i>
+                        </button>
+                    {% endif %}
+                {% endif %}
+            </div>
+        </nav>
+
+        <!-- Settings Drawer -->
+        <div id="settingsSection" class="settings-modal hidden">
+            <div class="settings-modal-content">
+                <button id="closeSettings" class="close-btn">&times;</button>
+
+                {% if has_perm('System', 'View') %}
+                <div class="settings-section">
+                    <h3>Partners</h3>
+                    <a href="/partners" class="settings-link">Partners List</a>
+                    {% if has_perm('System', 'Create') %}
+                    <a href="{{ url_for('add_partner') }}" class="settings-link">Add New Partner</a>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                {% if has_perm('System', 'View') %}
+                <div class="settings-section">
+                    <h3>Products</h3>
+                    <a href="{{ url_for('products') }}" class="settings-link">Products List</a>
+                    {% if has_perm('System', 'Create') %}
+                    <a href="{{ url_for('add_product') }}" class="settings-link">Add Product</a>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                {% if has_perm('Accounts', 'View') %}
+                <div class="settings-section">
+                    <h3>Chart of Account</h3>
+                    <a href="{{ url_for('chart_of_accounts') }}" class="settings-link">Chart of Accounts</a>
+                    {% if has_perm('Accounts', 'Create') %}
+                    <a href="{{ url_for('create_account') }}" class="settings-link">Create Account</a>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                {% if has_perm('System', 'View') %}
+                <div class="settings-section">
+                    <h3>Inventory</h3>
+                    <a href="{{ url_for('inventory') }}" class="settings-link">View Inventory</a>
+                </div>
+                {% endif %}
+
+                {% if has_perm('Sales', 'View') or has_perm('Receipts', 'View') %}
+                <div class="settings-section">
+                    <h3>Sales Printing</h3>
+                    <a href="{{ url_for('sales_invoices') }}" class="settings-link">Sales Invoice</a>
+                    {% if has_perm('Sales', 'Create') %}
+                    <a href="{{ url_for('add_sale') }}" class="settings-link">Add New Sales</a>
+                    {% endif %}
+                    {% if has_perm('Receipts', 'View') %}
+                    <a href="{{ url_for('receipt') }}" class="settings-link">Sales Receipt</a>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                {% if has_perm('Purchases', 'View') %}
+                <div class="settings-section">
+                    <h3>Purchases Printing</h3>
+                    <a href="{{ url_for('purchase_bill') }}" class="settings-link">Supplier Bill</a>
+                    {% if has_perm('Purchases', 'Create') %}
+                    <a href="{{ url_for('add_purchase') }}" class="settings-link">Add New Bill</a>
+                    <a href="{{ url_for('receipt_purchase') }}" class="settings-link">Bill Payment</a>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                {% if has_perm('Farms', 'View') or has_perm('Hatchery', 'View') %}
+                <div class="settings-section">
+                    <h3>Flock & Hatchery </h3>
+                    {% if has_perm('Farms', 'Create') %}
+                    <a href="{{ url_for('flock') }}" class="settings-link">Add New Flock</a>
+                    {% endif %}
+                    {% if has_perm('Hatchery', 'Create') %}
+                    <a href="{{ url_for('hatchery') }}" class="settings-link">Add New Hatch</a>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                {% if session.get('role') == 'admin' %}
+                <div class="settings-section">
+                    <h3>User & Roles</h3>
+                    <a href="{{ url_for('admin_dashboard') }}" class="settings-link">Users Management</a>
+                    <a href="/roles" class="settings-link">Role & Permission Management</a>
+                </div>
+                {% endif %}
+
+                {% if has_perm('Employees', 'View') %}
+                <div class="settings-section">
+                    <h3>Job & Employees</h3>
+                    <a href="{{ url_for('manage_jobs') }}" class="settings-link">Jobs List</a>
+                    {% if has_perm('Employees', 'Create') %}
+                    <a href="{{ url_for('manage_jobs') }}" class="settings-link">Add New Job</a>
+                    <a href="{{ url_for('add_employee') }}" class="settings-link">Add New Employee</a>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                {% if has_perm('Assets', 'View') or has_perm('System', 'View') %}
+                <div class="settings-section">
+                    <h3>Projects</h3>
+                    <a href="{{ url_for('asset_list') }}" class="settings-link">Projects List</a>
+                    {% if has_perm('Assets', 'Create') %}
+                    <a href="{{ url_for('add_project') }}" class="settings-link">Add New Project</a>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                {% if has_perm('Assets', 'View') %}
+                <div class="settings-section">
+                    <h3>Assests</h3>
+                    <a href="{{ url_for('asset_list') }}" class="settings-link">Asset List</a>
+                    {% if has_perm('Assets', 'Create') %}
+                    <a href="{{ url_for('add_asset') }}" class="settings-link">Add New Asset</a>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                {% if has_perm('Farms', 'View') %}
+                <div class="settings-section">
+                    <h3>Farms</h3>
+                    <a href="{{ url_for('farms') }}" class="settings-link">Farm List</a>
+                    {% if has_perm('Farms', 'Create') %}
+                    <a href="{{ url_for('add_farm') }}" class="settings-link">Add New Farm</a>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                {% if has_perm('Banks', 'View') %}
+                <div class="settings-section">
+                    <h3>Banks</h3>
+                    <a href="{{ url_for('bank_list') }}" class="settings-link">Bank List</a>
+                    {% if has_perm('Banks', 'Create') %}
+                    <a href="{{ url_for('add_bank') }}" class="settings-link">Add New Bank</a>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                {% if has_perm('System', 'View') %}
+                <div class="settings-section">
+                    <h3>Taxes</h3>
+                    <a href="{{ url_for('tax_list') }}" class="settings-link">Tax List</a>
+                    {% if has_perm('System', 'Create') %}
+                    <a href="{{ url_for('add_tax') }}" class="settings-link">Add New Tax</a>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                {% if has_perm('Accounts', 'View') or has_perm('Journal Voucher', 'View') %}
+                <div class="settings-section">
+                    <h3>Journal</h3>
+                    <a href="{{ url_for('list_journal_vouchers') }}" class="settings-link">Journal Voucher</a>
+                </div>
+                {% endif %}
+
+                {% if has_perm('Accounts', 'View') or has_perm('Payment Voucher', 'View') or has_perm('Payment Voucher', 'Create') %}
+                <div class="settings-section">
+                    <h3>Payment</h3>
+                    <a href="{{ url_for('add_voucher_pay') }}" class="settings-link">Payment Voucher</a>
+                </div>
+                {% endif %}
+
+                {% if has_perm('System', 'View') %}
+                <div class="settings-section">
+                    <h3>Vicinity</h3>
+                    {% if has_perm('System', 'Create') %}
+                    <a href="{{ url_for('add_vicinity') }}" class="settings-link">Add New Vicinity</a>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                {% if has_perm('System', 'View') %}
+                <div class="settings-section">
+                    <h3>Parameters</h3>
+                    <a href="/parameter_management" class="settings-link">Parameters</a>
+                </div>
+                {% endif %}
+
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="content">
+            <div class="container">
+                {% block content %}{% endblock %}
+            </div>
+        </div>
+    </div>
+
+    {% if apply_pigmentation %}
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/pigmentation.css') }}">
+    {% endif %}
+
+<script>
+// ─────────────────────────────────────────────────────────────────────────────
+// Flash messages (SweetAlert) — handles: sale_success, success, error
+// ─────────────────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, text in messages %}
+      {% if category == 'sale_success' %}
+        Swal.fire({
+          icon: 'success',
+          title: {{ text|tojson }},
+          showConfirmButton: true,
+          allowOutsideClick: false
+        });
+      {% elif category == 'success' %}
+        Swal.fire({
+          icon: 'success',
+          title: {{ text|tojson }},
+          timer: 2500,
+          showConfirmButton: false,
+          allowOutsideClick: true
+        });
+      {% else %}
+        Swal.fire({
+          icon: 'error',
+          title: {{ text|tojson }},
+          showConfirmButton: true,
+          allowOutsideClick: false
+        });
+      {% endif %}
+    {% endfor %}
+  {% endwith %}
+});
+</script>
+
+<script>
+// ─────────────────────────────────────────────────────────────────────────────
+// Sidebar, submenu, settings drawer, table width
+// ─────────────────────────────────────────────────────────────────────────────
+const sidebar          = document.getElementById('sidebar');
+const content          = document.querySelector('.content');
+const toggleButton     = document.getElementById('sidebarToggle');
+const fullTextElements = document.querySelectorAll('.full-text');
+const shortTextElements= document.querySelectorAll('.short-text');
+const menuItems        = document.querySelectorAll('.menu-item > a');
+const settingsSection  = document.getElementById('settingsSection');
+const settingsButton   = document.getElementById('settingsButton');
+const closeSettings    = document.getElementById('closeSettings');
+
+// ✅ NO updateContentWidth() ANYMORE – CSS handles layout fully
+
+function toggleSidebar() {
+  if (!sidebar) return;
+
+  sidebar.classList.toggle('collapsed');
+  const collapsed = sidebar.classList.contains('collapsed');
+
+  // Save state
+  localStorage.setItem('sidebarState', collapsed ? 'collapsed' : 'expanded');
+
+  // Toggle logo text
+  fullTextElements.forEach(el => el.style.display  = collapsed ? 'none'  : 'block');
+  shortTextElements.forEach(el => el.style.display = collapsed ? 'block' : 'none');
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+  const sidebarState = localStorage.getItem('sidebarState');
+
+  if (sidebar) {
+    const collapsed = (sidebarState === 'collapsed');
+
+    if (collapsed) {
+      sidebar.classList.add('collapsed');
+      fullTextElements.forEach(el => el.style.display  = 'none');
+      shortTextElements.forEach(el => el.style.display = 'block');
+    } else {
+      sidebar.classList.remove('collapsed');
+      fullTextElements.forEach(el => el.style.display  = 'block');
+      shortTextElements.forEach(el => el.style.display = 'none');
+    }
+  }
+
+  // Table width helper (safe to keep)
+  adjustTableWidth();
+});
+
+if (toggleButton) {
+  toggleButton.addEventListener('click', toggleSidebar);
+  toggleButton.addEventListener('click', adjustTableWidth);
+}
+
+// Submenu toggle
+menuItems.forEach(item => {
+  item.addEventListener('click', (e) => {
+
+    // ✅ allow normal navigation for real links
+    const href = item.getAttribute('href');
+    if (href && href !== '#') return;
+
+    const parent  = item.parentElement;
+    const submenu = parent.querySelector('.submenu');
+
+    if (submenu) {
+      e.preventDefault(); // only block for #
+      parent.classList.toggle('active');
+      submenu.style.display = submenu.style.display === 'block' ? 'none' : 'block';
+    }
+  });
+});
+
+
+// Settings drawer
+if (settingsButton && settingsSection) {
+  settingsButton.addEventListener('click', () => {
+    settingsSection.classList.toggle('hidden');
+    settingsSection.classList.toggle('show');
+  });
+}
+if (closeSettings && settingsSection) {
+  closeSettings.addEventListener('click', () => {
+    settingsSection.classList.add('hidden');
+    settingsSection.classList.remove('show');
+  });
+}
+
+// Table width adjustment (unchanged)
+function adjustTableWidth() {
+  const table = document.getElementById('productTable');
+  if (table) table.style.width = "100%";
+}
+document.addEventListener('DOMContentLoaded', adjustTableWidth);
+</script>
+
+
+<script>
+// ─────────────────────────────────────────────────────────────────────────────
+// Enter = move focus to next input (but DON'T break Select2 or textarea)
+// ─────────────────────────────────────────────────────────────────────────────
+document.addEventListener('keydown', function (e) {
+  if (e.key !== 'Enter') return;
+
+  const tag = e.target.tagName;
+  const isTextarea = (tag === 'TEXTAREA');
+
+  if (isTextarea) return;
+
+  const isSelect2Search = e.target.classList.contains('select2-search__field');
+  const insideSelect2   = !!e.target.closest('.select2-container');
+  if (isSelect2Search || insideSelect2) {
+    return;
+  }
+
+  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'BUTTON') {
+    e.preventDefault();
+
+    const focusable = Array.from(
+      document.querySelectorAll(
+        'input:not([disabled]):not([type=hidden]), ' +
+        'select:not([disabled]), ' +
+        'textarea:not([disabled]), ' +
+        'button:not([disabled])'
+      )
+    ).filter(el => el.offsetParent !== null);
+
+    const idx  = focusable.indexOf(e.target);
+    const next = focusable[idx + 1] || focusable[0];
+
+    if (next) {
+      window.__lastNavViaEnter = true;
+      next.focus();
+    }
+  }
+});
+</script>
+
+<script>
+// ─────────────────────────────────────────────────────────────────────────────
+// Unified numeric validation (integers + decimals)
+// Updated to ignore ReadOnly and Disabled fields
+// ─────────────────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', function () {
+  const integerFieldsRaw = {{ (integer_fields | default([])) | tojson }};
+  const decimalFieldsRaw = {{ (decimal_fields | default([])) | tojson }};
+
+  const normalize = s => (s || '').toLowerCase().replace(/_/g, '');
+  const integerFields = (integerFieldsRaw || []).map(normalize);
+  const decimalFields = (decimalFieldsRaw || []).map(normalize);
+
+  const RX_INT     = /^\d+$/;
+  const RX_DECIMAL = /^-?\d+(?:\.\d{1,2})?$/;
+
+  function makeErrorBelow(el, msg) {
+    let err = el.nextElementSibling;
+    if (!(err && err.classList && err.classList.contains('field-error'))) {
+      err = document.createElement('div');
+      err.className = 'field-error';
+      err.style.color = 'red';
+      err.style.fontSize = '0.9em';
+      err.style.marginTop = '4px';
+      el.parentNode.insertBefore(err, el.nextSibling);
+    }
+    err.textContent = msg;
+  }
+
+  function clearErrorBelow(el) {
+    const err = el.nextElementSibling;
+    if (err && err.classList && err.classList.contains('field-error')) err.remove();
+  }
+
+  function attachValidator(inputEl, kind) {
+    // Already ignores readonly during live typing
+    if (!inputEl || inputEl.type === 'hidden' || inputEl.readOnly || inputEl.disabled) return;
+
+    function validate() {
+      const raw = inputEl.value.trim();
+      const val = raw.replace(/,/g, '');
+      if (val === '') { clearErrorBelow(inputEl); return; }
+
+      const ok = (kind === 'int') ? RX_INT.test(val) : RX_DECIMAL.test(val);
+      if (ok) clearErrorBelow(inputEl);
+      else makeErrorBelow(inputEl, kind === 'int'
+        ? 'Only integers allowed'
+        : 'Enter a valid amount (e.g., 123 or 123.45)');
+    }
+
+    inputEl.addEventListener('blur',  validate);
+    inputEl.addEventListener('input', validate);
+  }
+
+  document.querySelectorAll('input[name]').forEach(inputEl => {
+    const nm = normalize(inputEl.name);
+    if (integerFields.includes(nm)) attachValidator(inputEl, 'int');
+    if (decimalFields.includes(nm)) attachValidator(inputEl, 'decimal');
+  });
+
+  document.querySelectorAll('form').forEach(formEl => {
+    formEl.addEventListener('submit', function (e) {
+      let invalid = false;
+
+      formEl.querySelectorAll('input[name]').forEach(inputEl => {
+        // ✅ UPDATED: Added check for readOnly and disabled during submission
+        if (inputEl.type === 'hidden' || inputEl.readOnly || inputEl.disabled) return;
+        
+        const nm  = normalize(inputEl.name);
+        const val = inputEl.value.trim();
+
+        const isInt = integerFields.includes(nm);
+        const isDec = decimalFields.includes(nm);
+        if (!isInt && !isDec) return;
+
+        let ok = (val === '');
+        if (!ok) ok = isInt ? RX_INT.test(val) : RX_DECIMAL.test(val);
+
+        if (!ok) {
+          invalid = true;
+          makeErrorBelow(inputEl, isInt ? 'Only integers allowed' : 'Enter a valid amount (e.g., 123 or 123.45)');
+        } else {
+          clearErrorBelow(inputEl);
+        }
+      });
+
+      if (invalid) {
+        e.preventDefault();
+        const first = formEl.querySelector('.field-error');
+        if (first && first.previousElementSibling) first.previousElementSibling.focus();
+      }
+    });
+  });
+});
+</script>
+
+
+<!-- ✅ your own scripts file -->
+<script src="{{ url_for('static', filename='js/scripts.js') }}"></script>
+{% block extra_js %}{% endblock %}
+
+
+<script>
+    window.USER_ROLE = {{ (session.get('role','')|lower)|tojson }};
+</script>
+
+
+<script>
+// Arrow Up/Down = scroll page (global), without breaking inputs/select2/modals
+document.addEventListener('keydown', function (e) {
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+
+  // don't hijack with modifiers
+  if (e.ctrlKey || e.altKey || e.metaKey) return;
+
+  // If SweetAlert2 modal is open, don't scroll
+  if (document.querySelector('.swal2-container.swal2-shown')) return;
+
+  // If Select2 dropdown is open, arrow keys should navigate options
+  if (document.querySelector('.select2-container--open')) return;
+
+  const t = e.target;
+
+  // If user is typing / editing, keep arrows for cursor movement
+  const tag = (t && t.tagName) ? t.tagName.toUpperCase() : '';
+  const isEditable =
+    (t && t.isContentEditable) ||
+    tag === 'INPUT' ||
+    tag === 'TEXTAREA' ||
+    tag === 'SELECT';
+
+  if (isEditable) return;
+
+  // Scroll amount (tune this)
+  const step = 90; // px
+  const dir = (e.key === 'ArrowDown') ? 1 : -1;
+
+  e.preventDefault();
+  window.scrollBy({
+    top: step * dir,
+    left: 0,
+    behavior: 'smooth'
+  });
+});
+</script>
+
+
+<script>
+/**
+ * Poultry International — Select2 Keyboard Manager (TAB close + move next FIX)
+ * --------------------------------------------------------------------------
+ * - TAB into Select2: opens + focus search
+ * - TAB while open  : closes + moves next/prev (NO BLINK LOOP)
+ * - ENTER           : selects highlighted + closes + moves next
+ * - Arrow keys      : left untouched (Select2 handles)
+ */
+(function () {
+  if (!window.jQuery || !jQuery.fn || !jQuery.fn.select2) return;
+  const $ = jQuery;
+
+  if (window.__PI_SELECT2_FINAL_OVERRIDE_V2__) return;
+  window.__PI_SELECT2_FINAL_OVERRIDE_V2__ = true;
+
+  if ($.fn.select2.defaults && $.fn.select2.defaults.set) {
+    $.fn.select2.defaults.set('selectOnClose', false);
+  }
+
+  let OPEN_SEL = null;
+  let ENTER_SELECT = false;
+
+  // ✅ prevents the "blink reopen loop" after we close with TAB/ENTER
+  let suppressAutoOpenUntil = 0;
+  function suppressAutoOpen(ms = 350) {
+    suppressAutoOpenUntil = Date.now() + ms;
+  }
+  function autoOpenSuppressed() {
+    return Date.now() < suppressAutoOpenUntil;
+  }
+
+  // ----- helpers -----
+  function getSearchInput() {
+    return document.querySelector('.select2-dropdown .select2-search__field');
+  }
+  function getHighlightedOptionEl() {
+    return document.querySelector('.select2-results__option--highlighted');
+  }
+  function focusSearchSoon() {
+    setTimeout(() => { const s = getSearchInput(); if (s) s.focus(); }, 0);
+    setTimeout(() => { const s = getSearchInput(); if (s) s.focus(); }, 25);
+    setTimeout(() => { const s = getSearchInput(); if (s) s.focus(); }, 60);
+  }
+  function forceSelectOption(optionEl) {
+    if (!optionEl) return false;
+    optionEl.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    optionEl.dispatchEvent(new MouseEvent('mouseup',   { bubbles: true }));
+    optionEl.dispatchEvent(new MouseEvent('click',     { bubbles: true }));
+    return true;
+  }
+  function tabbables() {
+    return Array.from(document.querySelectorAll(
+      'input:not([type=hidden]):not([disabled]):not([readonly]),' +
+      'select:not([disabled]):not([readonly]),' +
+      'textarea:not([disabled]):not([readonly]),' +
+      'button:not([disabled]),' +
+      'a[href],' +
+      '[tabindex]:not([tabindex="-1"])'
+    )).filter(el => el.offsetParent !== null);
+  }
+  function focusMoveFrom(el, backwards) {
+    const list = tabbables();
+    const idx = list.indexOf(el);
+    if (idx === -1) return;
+    const target = backwards
+      ? (list[idx - 1] || list[list.length - 1])
+      : (list[idx + 1] || list[0]);
+    if (target) target.focus();
+  }
+  function getSelectFromSelectionEl(selectionEl) {
+    const $select = $(selectionEl).closest('.select2-container').prev('select');
+    return $select.length ? $select : null;
+  }
+  function getSelectionElForSelect(selectEl) {
+    const $sel = $(selectEl);
+    return $sel.next('.select2').find('.select2-selection')[0] || null;
+  }
+  function storePrevValue($sel) {
+    if ($sel.data('__pi_prevVal') === undefined) $sel.data('__pi_prevVal', $sel.val());
+  }
+
+  // Track last TAB so we auto-open only on tab-focus
+  let lastTabAt = 0;
+  let lastTabShift = false;
+  function markTab(e){ lastTabAt = Date.now(); lastTabShift = !!e.shiftKey; }
+  function recentlyTabbed(){ return (Date.now() - lastTabAt) < 250; }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Tab') markTab(e);
+  }, true);
+
+  // ✅ TAB into select2 selection -> open + focus search
+  document.addEventListener('focusin', function (e) {
+    if (autoOpenSuppressed()) return; // ✅ stop blink loop
+
+    const selectionEl = e.target && e.target.closest ? e.target.closest('.select2-selection') : null;
+    if (!selectionEl) return;
+    if (!recentlyTabbed()) return;
+
+    const $sel = getSelectFromSelectionEl(selectionEl);
+    if (!$sel || $sel.prop('disabled') || $sel.prop('readonly')) return;
+
+    storePrevValue($sel);
+    $sel.data('__pi_selectionEl', selectionEl);
+    $sel.data('__pi_moveDir', lastTabShift ? 'prev' : 'next');
+    $sel.data('__pi_skipRestore', false);
+
+    setTimeout(() => {
+      $sel.select2('open');
+      focusSearchSoon();
+    }, 0);
+  }, true);
+
+  // Open/Close tracking
+  $(document).on('select2:open.PI_V2', 'select', function () {
+    OPEN_SEL = this;
+    const $sel = $(this);
+
+    storePrevValue($sel);
+    if (!$sel.data('__pi_selectionEl')) $sel.data('__pi_selectionEl', getSelectionElForSelect(this));
+    if (!$sel.data('__pi_moveDir')) $sel.data('__pi_moveDir', 'next');
+    $sel.data('__pi_skipRestore', false);
+
+    focusSearchSoon();
+  });
+
+  // ✅ if we selected by ENTER, force close -> move next
+  $(document).on('select2:select.PI_V2', 'select', function () {
+    if (!OPEN_SEL) return;
+    const $sel = $(this);
+
+    if (ENTER_SELECT) {
+      ENTER_SELECT = false;
+      suppressAutoOpen(400); // ✅ prevent reopen flash
+      setTimeout(() => { try { $sel.select2('close'); } catch (_) {} }, 0);
+    }
+  });
+
+  // Restore previous value ONLY if skipped via TAB
+  $(document).on('select2:closing.PI_V2', 'select', function () {
+    const $sel = $(this);
+    if ($sel.data('__pi_skipRestore')) {
+      const prev = $sel.data('__pi_prevVal');
+      $sel.data('__pi_skipRestore', false);
+      $sel.val(prev).trigger('change.select2');
+    }
+  });
+
+  // ✅ On close -> move focus next/prev (and DO NOT reopen)
+  $(document).on('select2:close.PI_V2', 'select', function () {
+    if (OPEN_SEL === this) OPEN_SEL = null;
+
+    const $sel = $(this);
+    const dir = $sel.data('__pi_moveDir');
+    const selectionEl = $sel.data('__pi_selectionEl') || getSelectionElForSelect(this);
+
+    $sel.removeData('__pi_prevVal __pi_selectionEl __pi_moveDir __pi_skipRestore');
+
+    if (!selectionEl) return;
+    if (dir !== 'next' && dir !== 'prev') return;
+
+    suppressAutoOpen(400); // ✅ key fix: prevents blink reopen on selection focus
+    setTimeout(() => focusMoveFrom(selectionEl, dir === 'prev'), 0);
+  });
+
+  // ✅ KEY HANDLER while select2 open (CAPTURE)
+  document.addEventListener('keydown', function (e) {
+    if (!OPEN_SEL) return;
+
+    // don't interfere with sweetalert
+    if (document.querySelector('.swal2-container.swal2-shown')) return;
+
+    const $openSel = $(OPEN_SEL);
+
+    // ✅ leave Arrow keys alone (Select2 needs them)
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      return;
+    }
+
+    // ✅ TAB => close + skip + move next/prev (NO BLINK)
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+
+      suppressAutoOpen(450); // ✅ prevents reopen loop
+      storePrevValue($openSel);
+      $openSel.data('__pi_skipRestore', true);
+      $openSel.data('__pi_moveDir', e.shiftKey ? 'prev' : 'next');
+      if (!$openSel.data('__pi_selectionEl')) {
+        $openSel.data('__pi_selectionEl', getSelectionElForSelect(OPEN_SEL));
+      }
+
+      $openSel.select2('close');
+      return;
+    }
+
+    // ✅ ENTER => select highlighted + close + move next
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+
+      const hi = getHighlightedOptionEl();
+      if (!hi) return;
+
+      ENTER_SELECT = true;
+      suppressAutoOpen(450); // ✅ prevents reopen loop
+      $openSel.data('__pi_skipRestore', false);
+      $openSel.data('__pi_moveDir', 'next');
+      if (!$openSel.data('__pi_selectionEl')) {
+        $openSel.data('__pi_selectionEl', getSelectionElForSelect(OPEN_SEL));
+      }
+
+      forceSelectOption(hi);
+      return;
+    }
+  }, true);
+
+})();
+</script>
+
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    // Get today's date in yyyy-mm-dd format (system date only)
+    const today = new Date();
+    const yyyy = today.getFullYear();
+    const mm = String(today.getMonth() + 1).padStart(2, '0');
+    const dd = String(today.getDate()).padStart(2, '0');
+    const todayStr = `${yyyy}-${mm}-${dd}`;
+
+    // Select all date inputs
+    const dateInputs = document.querySelectorAll('input[type="date"]');
+    dateInputs.forEach(input => {
+      // Set max attribute to today
+      input.setAttribute('max', todayStr);
+
+      // Create error div if not already present
+      let errorDiv = input.nextElementSibling;
+      if (!errorDiv || !errorDiv.id.includes('futureDateError')) {
+        errorDiv = document.createElement('div');
+        errorDiv.style.color = 'red';
+        errorDiv.style.marginTop = '5px';
+        errorDiv.style.display = 'none';
+        errorDiv.classList.add('futureDateError');
+        errorDiv.innerText = 'Date cannot be in the future.';
+        input.parentNode.insertBefore(errorDiv, input.nextSibling);
+      }
+
+      // Validate on input
+      input.addEventListener('input', function() {
+        if (this.value > todayStr) {
+          errorDiv.style.display = 'block';
+          this.value = todayStr; // Optional: reset to max allowed
+        } else {
+          errorDiv.style.display = 'none';
+        }
+      });
+
+      // Prevent moving to next field if invalid
+      input.addEventListener('keydown', function(e) {
+        if ((e.key === 'Enter' || e.key === 'Tab') && this.value > todayStr) {
+          e.preventDefault();
+          errorDiv.style.display = 'block';
+        }
+      });
+    });
+  });
+</script>
+
+</body>
+</html>

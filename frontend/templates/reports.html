@@ -1,0 +1,940 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    /* Section Styling */
+    .section {
+        border: 1px solid #ddd;
+        border-radius: 10px;
+        margin-bottom: 20px;
+        padding: 15px;
+        background-color: #fdfdfd;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        position: relative;
+        overflow: hidden;
+        transition: max-height 0.3s ease, padding 0.3s ease;
+        max-height: 1000px;
+    }
+    
+    .section-content {
+        max-height: 0;
+        overflow: hidden;
+        transition: max-height 0.3s ease, padding 0.3s ease;
+    }
+    
+    .section.open .section-content {
+        max-height: 1000px;
+        padding-top: 15px;
+    }
+    
+    .section.open .section-heading i {
+        transform: rotate(180deg);
+    }
+    
+    .section-heading {
+        font-size: 18px;
+        font-weight: 600;
+        color: #9a1f27;
+        cursor: pointer;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px;
+        background-color: #f8f8f8;
+        border-radius: 10px;
+        transition: background-color 0.3s ease;
+    }
+    
+    .section-heading:hover {
+        background-color: #f2e6da;
+    }
+    
+    .section-heading i {
+        transition: transform 0.3s ease;
+
+    }
+
+    /* Reports Page Heading */
+h3 {
+        margin-top: 30px; 
+        margin-bottom: 5px; 
+        font-size: 24px; /* Larger font size for prominence */
+        font-weight: bold;
+        color: #000000c4; /* Matching your secondary color */
+    
+}
+
+.reports-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    justify-content: space-between;
+    padding: 10px 0;
+}
+
+.report-item {
+    display: flex;
+    align-items: center;
+    width: 48%; /* Adjust to match two-column layout */
+    font-size: 16px;
+    font-weight: 500;
+    color: #000; /* Adjust as per your theme */
+    text-decoration: none;
+    padding: 8px 0;
+    border-bottom: 1px solid #ddd;
+    transition: color 0.3s ease;
+}
+
+
+
+.report-item:hover {
+    color: #f8a339; /* Your theme's secondary color */
+}
+
+.report-item::before {
+    font-size: 18px;
+    margin-right: 8px;
+    color: #666;
+    transition: color 0.3s ease;
+}
+
+.report-item:hover::before {
+    color: #f8a339;
+}
+
+
+    /* Search Bar Styling */
+.search-container {
+    position: relative;
+    margin-bottom: 15px;
+    display: flex;
+    justify-content: flex-end;
+}
+
+/* Search Bar Styling */
+.search-container {
+    position: relative;
+    margin-bottom: 15px;
+    display: flex;
+    justify-content: flex-end;
+}
+
+.search-bar {
+    padding: 12px 18px;
+    width: 450px; /* Increased width */
+    border: 1px solid #ccc;
+    border-radius: 30px;
+    font-size: 18px;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+}
+
+.search-bar:focus {
+    border-color: #9a1f27;
+    box-shadow: 0 4px 8px rgba(154, 31, 39, 0.2);
+    outline: none;
+}
+
+/* Search Suggestions */
+.search-suggestions {
+    position: absolute;
+    top: 50px;
+    right: 0;
+    width: 450px;
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    max-height: 250px;
+    overflow-y: auto;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+    display: none;
+    z-index: 1000;
+}
+
+.search-suggestions a {
+    display: block;
+    padding: 14px;
+    font-size: 16px;
+    color: #333;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    border-radius: 5px;
+}
+
+.search-suggestions a:hover {
+    color: #f8a339;
+}
+    
+
+.favorite-icon {
+    font-size: 20px;
+    color: #f8a339;
+    margin-right: 10px;
+    cursor: pointer;
+    user-select: none;
+}
+
+
+    
+    </style>
+
+<h3>{{ "View Reports" if view_mode else "Reports" }}</h3>
+
+<!-- Search Bar -->
+<div class="search-container">
+    <input type="text" class="search-bar" placeholder="Search reports" onkeyup="searchReports(this)">
+    <div class="search-suggestions"></div>
+</div>
+    
+
+<div class="section" id="favorites-section">
+    <div class="section-heading" onclick="toggleSection('favorites-section')">
+        <span>Favorites</span>
+        <i class="fas fa-chevron-down"></i>
+    </div>
+    <div class="section-content">
+        <div class="reports-list" id="favorites-list"></div>
+    </div>
+</div>
+
+    
+        <!-- Sales and Customer Reports Section -->
+<div class="section" id="sales-customer-report">
+    <div class="section-heading" onclick="toggleSection('sales-customer-report')">
+        <span>Sales and Customer Reports</span>
+        <i class="fas fa-chevron-down"></i>
+    </div>
+    <div class="section-content">
+        <div class="reports-list">
+            <a href="{{ url_for('sale_invoices_by_date') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('sale_invoices_by_date') }}')">☆</span>
+                Sales Report
+            </a>
+
+            <a href="{{ url_for('sale_invoices_by_customer') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('sale_invoices_by_customer') }}')">☆</span>
+                Sale Detail Report
+            </a>
+
+            <a href="{{ url_for('sales_man_sales') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('sales_man_sales') }}')">☆</span>
+                Sales Man Report
+            </a>
+            <a href="{{ url_for('product_sale_detail_date') }}" class="report-item">
+                <span class="favorite-icon"
+                    onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('product_sale_detail_date') }}')">☆</span>
+                Sale Report (By Product)
+            </a>
+<!--
+            <a href="{{ url_for('sale_invoices_detail_date') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('sale_invoices_detail_date') }}')">☆</span>
+                Sale Invoices/Credits Detail
+            </a>
+
+            <a href="{{ url_for('sale_summary_by_date') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('sale_summary_by_date') }}')">☆</span>
+                Sale Summary (By Date)
+            </a>
+
+           
+
+            <a href="{{ url_for('sale_inv_recovery_detail_date') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('sale_inv_recovery_detail_date') }}')">☆</span>
+                Sale Invoices/Credits with Recovery Detail (By Date)
+            </a>
+
+            <a href="{{ url_for('sale_inv_recovery_detail_customer') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('sale_inv_recovery_detail_customer') }}')">☆</span>
+                Sale Invoices/Credits with Recovery Detail (By Customer)
+            </a>
+            -->
+
+             <a href="{{ url_for('project_payments') }}" class="report-item">
+        <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('project_payments') }}')">☆</span>
+        Receipt Report
+    </a>
+    
+            <!--
+            
+
+            <a href="{{ url_for('customer_statement') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('customer_statement') }}')">☆</span>
+                Customer Statement
+            </a>
+
+            <a href="{{ url_for('customer_statement_inv_detail') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('customer_statement_inv_detail') }}')">☆</span>
+                Customer Statement (Invoice Detail)
+            </a>
+            -->
+
+            
+
+            <a href="{{ url_for('customer_list_reports') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('customer_list_reports') }}')">☆</span>
+                Customer List
+            </a>
+            <!--
+
+            <a href="{{ url_for('customer_performance') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('customer_performance') }}')">☆</span>
+                Customer Performance
+            </a>
+            
+
+            <a href="{{ url_for('customer_opening_balance') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('customer_opening_balance') }}')">☆</span>
+                Customer Opening Balance
+            </a>
+            -->
+
+            <a href="{{ url_for('party_closing') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('party_closing') }}')">☆</span>
+                Parties Closing Balances
+            </a>
+
+            <a href="{{ url_for('party_opening') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('party_opening') }}')">☆</span>
+                Parties Opening Balances
+            </a>
+            
+        </div>
+    </div>
+</div>
+
+
+<div class="section" id="purchase-order-report">
+    <div class="section-heading" onclick="toggleSection('purchase-order-report')">
+        <span>Purchase Order and Supplier Reports</span>
+        <i class="fas fa-chevron-down"></i>
+    </div>
+    <div class="section-content">
+        <div class="reports-list">
+            
+            <a href="{{ url_for('purchase_order_date') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('purchase_order_date') }}')">☆</span>
+                Purchase Report
+            </a>
+            <a href="{{ url_for('purchase_order_supplier') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('purchase_order_supplier') }}')">☆</span>
+                Purchase Detail Report
+            </a>
+            <a href="{{ url_for('product_purchase_detail_date') }}" class="report-item">
+                <span class="favorite-icon"
+                    onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('product_purchase_detail_date') }}')">☆</span>
+                Purchase Report (Product Wise)
+            </a>
+
+            <a href="{{ url_for('paymanet_detail') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('paymanet_detail') }}')">☆</span>
+                Payment Bill Report
+            </a>
+            
+            
+            
+            
+            <!--
+            <a href="{{ url_for('purchase_order_summary_supplier') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('purchase_order_summary_supplier') }}')">☆</span>
+                Purchase Orders Summary By Supplier
+            </a>
+            
+            <a href="{{ url_for('purchase_order_summary_product') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('purchase_order_summary_product') }}')">☆</span>
+                Purchase Orders Summary By Products
+            </a>
+            
+            <a href="{{ url_for('purchase_bill_date') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('purchase_bill_date') }}')">☆</span>
+                Purchase Bills/Credits (By Date)
+            </a>
+            
+            <a href="{{ url_for('purchase_bill_supplier') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('purchase_bill_supplier') }}')">☆</span>
+                Purchase Bills/Credits (By Supplier)
+            </a>
+
+            -->
+            
+            <a href="{{ url_for('supplier_list_reports') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('supplier_list_reports') }}')">☆</span>
+                Supplier List
+            </a>
+            <!--
+            <a href="{{ url_for('supplier_statement') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('supplier_statement') }}')">☆</span>
+                Supplier Statement
+            </a>
+            
+            <a href="{{ url_for('supplier_statement_bill_detail') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('supplier_statement_bill_detail') }}')">☆</span>
+                Supplier Statement (Invoice Detail)
+            </a>
+            
+            <a href="{{ url_for('supplier_performance') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('supplier_performance') }}')">☆</span>
+                Supplier Performance
+            </a>
+            
+            <a href="{{ url_for('supplier_opening_balance') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('supplier_opening_balance') }}')">☆</span>
+                Supplier Opening Balance
+            </a>
+            
+            <a href="{{ url_for('bill_payment_date') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('bill_payment_date') }}')">☆</span>
+                Bill Payment with Bill Detail (By Date)
+            </a>
+            
+            <a href="{{ url_for('bill_payment_supplier') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('bill_payment_supplier') }}')">☆</span>
+                Bill Payment with Bill Detail (By Supplier)
+            </a>
+            -->
+        </div>
+    </div>
+</div>
+
+<div class="section" id="expense-reports">
+    <div class="section-heading" onclick="toggleSection('expense-reports')">
+        <span>Expense Reports</span>
+        <i class="fas fa-chevron-down"></i>
+    </div>
+    <div class="section-content">
+        <div class="reports-list">
+
+            <a href="{{ url_for('general_expense') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('general_expense') }}')">☆</span>
+             Expense Report (Main)
+            </a>
+
+
+            <a href="{{ url_for('admin_expense') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('admin_expense') }}')">☆</span>
+                Admin Expense
+            </a>
+
+            <a href="{{ url_for('production_expense') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('production_expense') }}')">☆</span>
+                Production Expense
+            </a>
+
+
+            <a href="{{ url_for('marketing_expense') }}" class="report-item">
+                        <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('marketing_expense') }}')">☆</span>
+                        Marketing Expense
+            </a>
+
+            <a href="{{ url_for('electricity_expense') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('electricity_expense') }}')">☆</span>
+                Electricity Expense
+            </a>
+
+            <a href="{{ url_for('rent_expense') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('rent_expense') }}')">☆</span>
+                Rent Expense
+            </a>
+
+            <a href="{{ url_for('utility_expense') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('utility_expense') }}')">☆</span>
+                Utility Expense
+            </a>
+
+            
+
+            
+
+
+
+            <a href="{{ url_for('transportation_expense') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('transportation_expense') }}')">☆</span>
+                Transportation Expense
+            </a>
+
+
+
+        </div>
+    </div>
+</div>
+
+
+<!--
+         
+<div class="section" id="debit-recovery-report">
+    <div class="section-heading" onclick="toggleSection('debit-recovery-report')">
+        <span>Debit and Recovery Reports</span>
+        <i class="fas fa-chevron-down"></i>
+    </div>
+    <div class="section-content">
+        <div class="reports-list">
+            
+            <a href="{{ url_for('unpaid_sale_inv_customer') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('unpaid_sale_inv_customer') }}')">☆</span>
+                Unpaid Sale Invoices/Credits (By Customer)
+            </a>
+            
+            <a href="{{ url_for('part_paid_sale_inv_customer') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('part_paid_sale_inv_customer') }}')">☆</span>
+                Part Paid Sale Invoices/Credits (By Customer)
+            </a>
+            
+            <a href="{{ url_for('sale_recovery_date') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('sale_recovery_date') }}')">☆</span>
+                Sale Recovery (By Date)
+            </a>
+            
+            <a href="{{ url_for('sale_recovery_customer') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('sale_recovery_customer') }}')">☆</span>
+                Sale Recovery (By Customer)
+            </a>
+            
+            <a href="{{ url_for('sale_recovery_inv_detail_date') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('sale_recovery_inv_detail_date') }}')">☆</span>
+                Sale Recovery with Invoice Detail (By Date)
+            </a>
+            
+            <a href="{{ url_for('aged_debtors_detail_date') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('aged_debtors_detail_date') }}')">☆</span>
+                Aged Debtors Detail (By Date)
+            </a>
+            
+            
+            
+            <a href="{{ url_for('aged_debtors_summary') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('aged_debtors_summary') }}')">☆</span>
+                Aged Debtors Summary
+            </a>
+            
+            <a href="{{ url_for('customers_balances_summary') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('customers_balances_summary') }}')">☆</span>
+                Customers Balances Summary
+            </a>
+            
+            <a href="{{ url_for('customers_activity_summary') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('customers_activity_summary') }}')">☆</span>
+                205 Customers Activity Summary
+            </a>
+            
+            <a href="{{ url_for('sale_recovery_inv_data') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('sale_recovery_inv_data') }}')">☆</span>
+                Sale Recovery with Invoice Data
+            </a>
+            
+        </div>
+    </div>
+</div>
+
+
+
+
+
+
+<div class="section" id="creditors-payments-report">
+    <div class="section-heading" onclick="toggleSection('creditors-payments-report')">
+        <span>Creditors and Payments Reports</span>
+        <i class="fas fa-chevron-down"></i>
+    </div>
+    <div class="section-content">
+        <div class="reports-list">
+            
+
+            
+
+            <a href="{{ url_for('unpaid_supplier_bill_date') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('unpaid_supplier_bill_date') }}')">☆</span>
+                Unpaid Supplier Bills/Credits (By Date)
+            </a>
+
+            <a href="{{ url_for('unpaid_supplier_bill_date') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('unpaid_supplier_bill_date') }}')">☆</span>
+                Unpaid Supplier Bills/Credits (By Supplier)
+            </a>
+
+            <a href="{{ url_for('part_paid_supplier_bill_date') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('part_paid_supplier_bill_date') }}')">☆</span>
+                Part Paid Supplier Bills/Credits (By Date)
+            </a>
+
+            <a href="{{ url_for('part_paid_supplier_bill_supplier') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('part_paid_supplier_bill_supplier') }}')">☆</span>
+                Part Paid Supplier Bills/Credits (By Supplier)
+            </a>
+
+            <a href="{{ url_for('supplier_payments_date') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('supplier_payments_date') }}')">☆</span>
+                Supplier Payments (By Date)
+            </a>
+
+            <a href="{{ url_for('supplier_payments_supplier') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('supplier_payments_supplier') }}')">☆</span>
+                Supplier Payments (By Supplier)
+            </a>
+
+            <a href="{{ url_for('unallocated_supplier_payments_date') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('unallocated_supplier_payments_date') }}')">☆</span>
+                Unallocated Supplier Payments (By Date)
+            </a>
+
+            <a href="{{ url_for('unallocated_supplier_payments_supplier') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('unallocated_supplier_payments_supplier') }}')">☆</span>
+                Unallocated Supplier Payments (By Supplier)
+            </a>
+
+            <a href="{{ url_for('aged_creditors_detail_date') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('aged_creditors_detail_date') }}')">☆</span>
+                Aged Creditors Detail (By Date)
+            </a>
+
+            <a href="{{ url_for('aged_creditors_detail_supplier') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('aged_creditors_detail_supplier') }}')">☆</span>
+                Aged Creditors Detail (By Supplier)
+            </a>
+
+            <a href="{{ url_for('supplier_balance_summary') }}" class="report-item">
+                <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('supplier_balance_summary') }}')">☆</span>
+                Suppliers Balances Summary
+            </a>
+        </div>
+    </div>
+</div>
+
+        <div class="section" id="expenses-supplier-reports">
+            <div class="section-heading" onclick="toggleSection('expenses-supplier-reports')">
+                <span>Expenses Reports</span>
+                <i class="fas fa-chevron-down"></i>
+            </div>
+            <div class="section-content">
+                <div class="reports-list">
+                    
+                    
+                    
+                    
+                    
+                    <a href="#" class="report-item">238&nbsp;&nbsp;&nbsp;Bills/Credits Detail (By Date/Product/Project)</a>
+                    <a href="#" class="report-item">239&nbsp;&nbsp;&nbsp;Bills/Credits Detail (By Supplier/Product/Project)</a>
+                    
+                </div>
+            </div>
+        </div>
+-->
+
+
+        <div class="section" id="hatch-reports">
+            <div class="section-heading" onclick="toggleSection('hatch-reports')">
+                <span>Hatching and Flock Reports</span>
+                <i class="fas fa-chevron-down"></i>
+            </div>
+            <div class="section-content">
+                <div class="reports-list">
+                     <a href="{{ url_for('flock_detail_report') }}" class="report-item">
+        <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('flock_detail_report') }}')">☆</span>
+        Flock Detail Report
+    </a>
+
+    <a href="{{ url_for('hatch_report') }}" class="report-item">
+        <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('hatch_report') }}')">☆</span>
+        Hatch Report
+    </a>
+    <a href="{{ url_for('hatch_sale_detail') }}" class="report-item">
+        <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('hatch_sale_detail') }}')">☆</span>
+        Hatch Sales Detail
+    </a>
+
+    <a href="{{ url_for('hatch_summary') }}" class="report-item">
+        <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('hatch_summary') }}')">☆</span>
+        Hatch Sales Summary
+    </a>
+
+    <a href="{{ url_for('project_cash_flow') }}" class="report-item">
+        <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('project_cash_flow') }}')">☆</span>
+        SalesMan Wise Report
+    </a>
+                    
+                </div>
+            </div>
+        </div>
+        
+       
+
+<!--
+<div class="section" id="combine-account-reports">
+    <div class="section-heading" onclick="toggleSection('combine-account-reports')">
+        <span>Account and Combine Account Reports</span>
+        <i class="fas fa-chevron-down"></i>
+    </div>
+    <div class="section-content">
+        <div class="reports-list">
+            <a href="{{ url_for('acc_code_list') }}" class="report-item">Account Code List</a>
+            
+            <a href="{{ url_for('chart_of_acc_detail') }}" class="report-item">Chart Of Account Detail</a>
+            <a href="{{ url_for('combine_acc_balance_summary') }}" class="report-item">Combined Account Balances Summary</a>
+            <a href="{{ url_for('combine_acc_activity_summary') }}" class="report-item">Combined Account Activity Summary</a>
+           
+            
+        </div>
+    </div>
+</div>
+
+
+
+
+
+
+
+<div class="section" id="cash-bank-report">
+    <div class="section-heading" onclick="toggleSection('cash-bank-report')">
+        <span>Cash and Bank Reports</span>
+        <i class="fas fa-chevron-down"></i>
+    </div>
+    <div class="section-content">
+        <div class="reports-list">
+            <a href="{{ url_for('bank_sales_receipt') }}" class="report-item">Bank Sales Receipts</a>
+            <a href="{{ url_for('supplier_payments') }}" class="report-item">Supplier Payments</a>
+            <a href="{{ url_for('bank_receipts') }}" class="report-item">Bank Receipts</a>
+            <a href="{{ url_for('bank_payments') }}" class="report-item">Bank Payments</a>
+            <a href="{{ url_for('bank_balances') }}" class="report-item">Bank Balances</a>
+            <a href="{{ url_for('bank_transfers') }}" class="report-item">Bank Transfers</a>
+            <a href="{{ url_for('bank_activity_summary') }}" class="report-item">Bank Activity Summary</a>
+            <a href="{{ url_for('bank_activity') }}" class="report-item">Bank Activity</a>
+            <a href="{{ url_for('bank_reconciled_items') }}" class="report-item">Bank Reconciled Items</a>
+            
+            
+        </div>
+    </div>
+</div>
+
+<div class="section" id="products-report">
+    <div class="section-heading" onclick="toggleSection('products-report')">
+        <span>Products Reports</span>
+        <i class="fas fa-chevron-down"></i>
+    </div>
+    <div class="section-content">
+        <div class="reports-list">
+            <a href="{{ url_for('product_list_reports') }}" class="report-item">Products List</a>
+        
+            
+            
+            
+            
+            <a href="{{ url_for('product_sale_purchase_summary') }}" class="report-item">Product Purchase and Sale Summary</a>
+        
+            <a href="#" class="report-item">Product Transaction Detail</a>
+            
+        </div>
+    </div>
+</div>
+-->
+
+<div class="section" id="management-report">
+    <div class="section-heading" onclick="toggleSection('management-report')">
+        <span>Management Reports</span>
+        <i class="fas fa-chevron-down"></i>
+    </div>
+    <div class="section-content">
+        <div class="reports-list">
+            <!--
+            <a href="{{ url_for('income_statement') }}" class="report-item">Income Statement</a>
+            <a href="{{ url_for('balance_sheet') }}" class="report-item">Balance Sheet</a>
+            
+            <a href="{{ url_for('nominal_activities') }}" class="report-item">Nominal Activities</a>
+            <a href="{{ url_for('nominal_acc_list') }}" class="report-item">Nominal Accounts List</a>
+            <a href="{{ url_for('user_list') }}" class="report-item">User List</a>
+            <a href="{{ url_for('expense_nominal_summary') }}" class="report-item">Expenses Nominal Summary</a>
+            -->
+<a href="{{ url_for('chart_of_acc_report') }}" class="report-item">
+    <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('chart_of_acc_report') }}')">☆</span>
+    Chart Of Accounts
+</a>
+
+<a href="{{ url_for('trial_balance_report') }}" class="report-item">
+    <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('trial_balance_report') }}')">☆</span>
+    Trial Balance Report
+</a>
+
+<a href="{{ url_for('trial_balance') }}" class="report-item">
+    <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('trial_balance') }}')">☆</span>
+    Trial Balance
+</a>
+
+<a href="{{ url_for('party_ledger') }}" class="report-item">
+    <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('party_ledger') }}')">☆</span>
+    Party Ledger
+</a>
+<a href="{{ url_for('bank_ledger') }}" class="report-item">
+    <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('bank_ledger') }}')">☆</span>
+    Bank Ledger
+</a>
+<a href="{{ url_for('account_ledger') }}" class="report-item">
+    <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('account_ledger') }}')">☆</span>
+    Account Ledger
+</a>
+
+<a href="{{ url_for('product_ledger') }}" class="report-item">
+    <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('product_ledger') }}')">☆</span>
+    Product Ledger
+</a>
+
+<a href="{{ url_for('aged_debtors_detail_customer') }}" class="report-item">
+    <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('aged_debtors_detail_customer') }}')">☆</span>
+    Customer Aging Report
+</a>
+<a href="{{ url_for('aged_creditors_detail_supplier') }}" class="report-item">
+    <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('aged_creditors_detail_supplier') }}')">☆</span>
+    Supplier Aging Report
+</a>
+
+<a href="{{ url_for('journal_day_book_cash_acc') }}" class="report-item">
+    <span class="favorite-icon" onclick="event.stopPropagation(); toggleFavorite(this, '{{ url_for('journal_day_book_cash_acc') }}')">☆</span>
+    Journal Day Book (Cash Accounting)
+</a>
+
+
+        </div>
+    </div>
+</div>
+<!--
+<div class="section" id="management-report-cash">
+    <div class="section-heading" onclick="toggleSection('management-report-cash')">
+        <span>Management Reports (Cash Accounting)</span>
+        <i class="fas fa-chevron-down"></i>
+    </div>
+    <div class="section-content">
+        <div class="reports-list">
+            
+            
+            <a href="{{ url_for('income_statement_cash_acc') }}" class="report-item">Income Statement (Cash Accounting)</a>
+            <a href="{{ url_for('balance_sheet_cash_acc') }}" class="report-item">Balance Sheet (Cash Accounting)</a>
+            <a href="{{ url_for('periodic_balance_sheet_cash_acc') }}" class="report-item">Periodic Balance Sheet (Cash Accounting)</a>
+            <a href="{{ url_for('trial_balance_cash_acc') }}" class="report-item">Trial Balance (Cash Accounting)</a>
+            <a href="{{ url_for('nominal_activities_cash_acc') }}" class="report-item">Nominal Activities (Cash Accounting)</a>
+            
+        </div>
+    </div>
+</div>
+-->
+
+
+
+    
+    
+    <script>
+   function toggleSection(sectionId) {
+    var section = document.getElementById(sectionId);
+    var isOpen = section.classList.contains('open');
+
+    // Close only the clicked section if it's already open
+    if (isOpen) {
+        section.classList.remove('open');
+    } else {
+        // Close other sections
+        document.querySelectorAll('.section').forEach(sec => {
+            sec.classList.remove('open');
+        });
+
+        // Open only the clicked section
+        section.classList.add('open');
+    }
+}
+
+function searchReports(input) {
+        let query = input.value.toLowerCase();
+        let suggestionsBox = input.nextElementSibling;
+        let allLinks = document.querySelectorAll('.report-item');
+        let matches = [];
+
+        if (query.length === 0) {
+            suggestionsBox.style.display = "none";
+            return;
+        }
+
+        // Filter links based on input
+        allLinks.forEach(link => {
+            let text = link.textContent.toLowerCase();
+            if (text.includes(query)) {
+                matches.push(`<a href="${link.href}">${link.textContent}</a>`);
+            }
+        });
+
+        // Display results
+        if (matches.length > 0) {
+            suggestionsBox.innerHTML = matches.join("");
+            suggestionsBox.style.display = "block";
+        } else {
+            suggestionsBox.style.display = "none";
+        }
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+    const savedFavorites = JSON.parse(sessionStorage.getItem("favorites") || "[]");
+    const allReportItems = document.querySelectorAll(".report-item");
+
+    // Load saved favorites from sessionStorage
+    allReportItems.forEach(item => {
+        const href = item.getAttribute("href");
+        const star = item.querySelector(".favorite-icon");
+
+        if (savedFavorites.includes(href)) {
+            if (star) star.textContent = '★';
+            const clone = item.cloneNode(true);
+            clone.querySelector(".favorite-icon").textContent = '★';
+            clone.querySelector(".favorite-icon").setAttribute("onclick", `event.stopPropagation(); toggleFavorite(this, '${href}')`);
+            document.getElementById("favorites-list").appendChild(clone);
+        }
+    });
+});
+
+function toggleFavorite(starElement, reportHref) {
+    event.stopPropagation();  // Prevent the section's click event from triggering
+    event.preventDefault();   // Prevent the anchor link from being followed
+    
+    const icon = starElement;
+    let favorites = JSON.parse(sessionStorage.getItem("favorites") || "[]");
+
+    const isFavorited = favorites.includes(reportHref);
+    const allReportItems = document.querySelectorAll(".report-item");
+
+    if (isFavorited) {
+        // Remove from favorites
+        favorites = favorites.filter(href => href !== reportHref);
+        icon.textContent = '☆';
+        sessionStorage.setItem("favorites", JSON.stringify(favorites));
+
+        // Remove from Favorites section
+        const favoritesList = document.getElementById("favorites-list");
+        favoritesList.querySelectorAll(".report-item").forEach(item => {
+            if (item.getAttribute("href") === reportHref) {
+                item.remove();
+            }
+        });
+
+        // Update all other stars
+        allReportItems.forEach(item => {
+            if (item.getAttribute("href") === reportHref) {
+                const star = item.querySelector(".favorite-icon");
+                if (star) star.textContent = '☆';
+            }
+        });
+
+    } else {
+        // Add to favorites
+        favorites.push(reportHref);
+        sessionStorage.setItem("favorites", JSON.stringify(favorites));
+        icon.textContent = '★';
+
+        // Clone and add to Favorites section
+        const originalItem = Array.from(allReportItems).find(item => item.getAttribute("href") === reportHref);
+        if (originalItem) {
+            const clone = originalItem.cloneNode(true);
+            clone.querySelector(".favorite-icon").textContent = '★';
+            clone.querySelector(".favorite-icon").setAttribute("onclick", `event.stopPropagation(); toggleFavorite(this, '${reportHref}')`);
+            document.getElementById("favorites-list").appendChild(clone);
+        }
+    }
+}
+
+
+
+    </script>
+    
+
+{% endblock %}

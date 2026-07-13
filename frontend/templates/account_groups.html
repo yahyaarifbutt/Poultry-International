@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="group-container">
+    <h2>Account Groups</h2>
+    {% if has_perm('Accounts', 'View', strict=True) %}
+    <table class="styled-table">
+        <thead>
+            <tr>
+                <th>Account Group ID</th>
+                <th>Account Group Name</th>
+                <th>Group Type</th>
+                <th>Financial Statement</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for group in account_groups %}
+            <tr>
+                <td>{{ group[0] }}</td>
+                <td>{{ group[1] }}</td>
+                <td>{{ group[2] }}</td>
+                <td>{{ group[3] }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="alert alert-warning text-center" style="margin-top: 20px; background-color: #fff3cd; color: #856404; padding: 15px; border-radius: 8px; font-weight: bold; border: 1px solid #ffeeba;">
+        <i class="fas fa-exclamation-triangle"></i> You do not have permission to view the account groups list data.
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

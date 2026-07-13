@@ -1,0 +1,848 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/reports.css') }}">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+<style>
+    /* === BASE STYLES === */
+    .receipt-section {
+        padding: 20px;
+        background: #fff;
+        border-radius: 10px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        margin-bottom: 20px;
+    }
+
+    .form-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 15px;
+        align-items: flex-end;
+    }
+
+    .form-group {
+        flex: 1;
+        min-width: 150px;
+    }
+
+    .form-control {
+        width: 100%;
+        padding: 8px;
+        border: 1px solid #c78b2e;
+        border-radius: 6px;
+        font-size: 14px;
+    }
+
+    .table-container {
+        overflow-x: auto;
+    }
+
+    .styled-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 10px;
+    }
+
+    .styled-table th,
+    .styled-table td {
+        padding: 8px;
+        border: 1px solid #ddd;
+        text-align: left;
+    }
+
+    .styled-table th {
+        background: #c78b2e;
+        color: #fff;
+    }
+
+    .styled-table td {
+        vertical-align: top;
+        font-family: 'Segoe UI', sans-serif;
+        transition: background 0.2s;
+    }
+
+    .styled-table tbody tr:nth-child(even) {
+        background-color: #fdf9f4;
+    }
+
+    .styled-table td:first-child {
+        white-space: nowrap;
+    }
+
+    .report-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+    }
+
+    .report-actions .icon-button {
+        background: none;
+        border: none;
+        cursor: pointer;
+        font-size: 18px;
+        margin-left: 10px;
+        color: #333;
+    }
+
+    .report-actions .icon-button:hover {
+        color: #c78b2e;
+    }
+
+    .report-filters p {
+        margin: 4px 0;
+    }
+
+    .account-row:hover {
+        background-color: #fff6e8;
+    }
+
+    .clickable-row {
+        cursor: pointer;
+    }
+
+    .account-dot {
+        color: #c78b2e;
+        font-weight: bold;
+        margin-right: 5px;
+    }
+
+    /* Level Styling */
+    .level-0 {
+        font-weight: 700;
+        background-color: #f8e9d2;
+        font-size: 15px;
+        border-top: 2px solid #c78b2e;
+    }
+
+    .level-1 {
+        font-weight: 600;
+        font-size: 14px;
+    }
+
+    .level-2 {
+        font-weight: 500;
+        font-size: 13.5px;
+    }
+
+    .level-3,
+    .level-4 {
+        font-weight: 400;
+        font-size: 13px;
+    }
+
+    .no-data-message {
+        text-align: center;
+        padding: 40px;
+        font-size: 16px;
+        color: #555;
+    }
+
+    /* === PAGINATION STYLES === */
+    .pagination-container {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 15px;
+        padding-top: 10px;
+        border-top: 1px solid #eee;
+    }
+
+    .pagination-controls {
+        display: flex;
+        gap: 5px;
+        flex-wrap: wrap;
+    }
+
+    .page-btn {
+        padding: 6px 12px;
+        border: 1px solid #c78b2e;
+        background: #fff;
+        color: #c78b2e;
+        cursor: pointer;
+        border-radius: 4px;
+        transition: 0.2s;
+    }
+
+    .page-btn:hover:not(:disabled) {
+        background: #fdf9f4;
+    }
+
+    .page-btn.active {
+        background: #c78b2e;
+        color: #fff;
+    }
+
+    .page-btn:disabled {
+        border-color: #ddd;
+        color: #aaa;
+        cursor: not-allowed;
+    }
+
+    /* === PRINT FALLBACK FOR CTRL+P === */
+    @page {
+        size: A4 portrait;
+        margin: 10mm;
+    }
+
+    @media print {
+        html,
+        body {
+            width: auto !important;
+            height: auto !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: visible !important;
+            background: #fff !important;
+        }
+
+        body * {
+            visibility: hidden !important;
+        }
+
+        #reportSection,
+        #reportSection * {
+            visibility: visible !important;
+        }
+
+        #reportSection {
+            position: absolute !important;
+            left: 0 !important;
+            top: 0 !important;
+            width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            border: 0 !important;
+            box-shadow: none !important;
+            border-radius: 0 !important;
+            background: #fff !important;
+        }
+
+        /* Elements to hide in native print view */
+        #reportForm,
+        .report-actions,
+        .pagination-container,
+        #pageTotalRow {
+            display: none !important;
+        }
+
+        /* Force Grand Total to display at the end of the print */
+        #grandTotalRow {
+            display: table-row !important;
+        }
+
+        .receipt-section,
+        .table-container {
+            display: block !important;
+            height: auto !important;
+            max-height: none !important;
+            overflow: visible !important;
+            box-shadow: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
+        .styled-table {
+            width: 100% !important;
+            border-collapse: collapse !important;
+            table-layout: fixed !important;
+            page-break-inside: auto !important;
+            font-size: 9px !important;
+        }
+
+        .styled-table thead {
+            display: table-header-group !important;
+        }
+
+        .styled-table tfoot {
+            display: table-row-group !important; /* Prevents native print from repeating footer */
+        }
+
+        .styled-table tbody tr {
+            display: table-row !important;
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+        }
+
+        .styled-table th,
+        .styled-table td {
+            border: 1px solid #777 !important;
+            padding: 4px !important;
+            font-size: 9px !important;
+            line-height: 1.25 !important;
+            word-break: break-word !important;
+            white-space: normal !important;
+        }
+
+        .styled-table th {
+            background: #c78b2e !important;
+            color: #fff !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        .level-0 {
+            background-color: #f8e9d2 !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        .styled-table tbody tr:nth-child(even) {
+            background-color: #fdf9f4 !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="receipt-section">
+    <h3>Trial Balance Report</h3>
+
+    <form id="reportForm" action="{{ url_for('trial_balance_report') }}" method="POST" class="form-row">
+        <div class="form-group">
+            <label for="dateFrom">Date From:</label>
+            <input type="date" id="dateFrom" name="dateFrom" value="{{ date_from }}" class="form-control">
+        </div>
+
+        <div class="form-group">
+            <label for="dateTo">Date To:</label>
+            <input type="date" id="dateTo" name="dateTo" value="{{ date_to }}" class="form-control">
+        </div>
+
+        <div class="form-group" style="flex: 0 0 auto;">
+            <button type="submit" class="btn" style="margin-top: 24px;">Run Report</button>
+        </div>
+    </form>
+</div>
+
+{% if report %}
+<div class="receipt-section" id="reportSection">
+    <div class="report-header">
+        <h3>Trial Balance</h3>
+
+        <div class="report-actions">
+            <button type="button" onclick="printReport()" class="icon-button" title="Print to PDF">
+                <i class="fa-solid fa-print"></i>
+            </button>
+
+            <button type="button" onclick="exportToExcel()" class="icon-button" title="Download CSV">
+                <i class="fa-solid fa-file-excel"></i>
+            </button>
+        </div>
+    </div>
+
+    <div class="report-filters">
+        <p><strong>Date From:</strong> {{ date_from }}</p>
+        <p><strong>Date To:</strong> {{ date_to }}</p>
+    </div>
+
+    <div class="table-container">
+        <table class="styled-table" id="trialBalanceTable">
+            <thead>
+                <tr>
+                    <th style="width: 32%;">Description</th>
+                    <th style="width: 14%;">A/C Code</th>
+                    <th style="width: 28%;">Name</th>
+                    <th style="width: 13%; text-align:right;">Debit Balance</th>
+                    <th style="width: 13%; text-align:right;">Credit Balance</th>
+                </tr>
+            </thead>
+
+            <tbody id="tableBody">
+                {% for row in report %}
+                    <tr class="account-row level-{{ row.level }} clickable-row"
+                        data-account-id="{{ row.acct_code }}"
+                        data-level="{{ row.level }}"
+                        data-countable="{{ 'true' if row.is_countable else 'false' }}"
+                        {% if loop.index0 >= 50 %}style="display: none;"{% endif %}>
+
+                        <td style="padding-left: {{ 10 + (row.level * 20) }}px;">
+                            {% if row.description %}
+                                {% if row.show_dot %}<span class="account-dot">•</span>{% endif %}
+                                {{ row.description }}
+                            {% endif %}
+                        </td>
+
+                        <td>{{ row.acct_code }}</td>
+                        <td>{{ row.extra_description }}</td>
+                        <td style="text-align:right;" class="dr-cell">{{ row.dr_balance }}</td>
+                        <td style="text-align:right;" class="cr-cell">{{ row.cr_balance }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+
+            <tfoot>
+                <tr id="pageTotalRow" style="font-weight:600; background:#fff6e8;">
+                    <td colspan="3" style="text-align:right;">Page Total:</td>
+                    <td style="text-align:right;" id="pageTotalDr">0.00</td>
+                    <td style="text-align:right;" id="pageTotalCr">0.00</td>
+                </tr>
+
+                <tr id="grandTotalRow" style="font-weight:bold; background:#f9f9f9; border-top: 2px solid #c78b2e; display: none;">
+                    <td colspan="3" style="text-align:right;">Grand Total:</td>
+                    <td style="text-align:right;" id="grandTotalDr">{{ total_dr }}</td>
+                    <td style="text-align:right;" id="grandTotalCr">{{ total_cr }}</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    <div class="pagination-container">
+        <span id="pageInfo">Showing data...</span>
+        <div class="pagination-controls" id="paginationControls"></div>
+    </div>
+</div>
+{% else %}
+<div class="receipt-section no-data-message">
+    <p>No transactions found for the selected date range.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // === PAGINATION LOGIC ===
+    const rowsPerPage = 50;
+    let currentPage = 1;
+    let rows = [];
+
+    function parseCurrency(str) {
+        if (!str) return 0;
+
+        let cleanStr = String(str)
+            .replace(/,/g, '')
+            .replace(/–/g, '0')
+            .trim();
+
+        let val = parseFloat(cleanStr);
+        return isNaN(val) ? 0 : val;
+    }
+
+    function setupPagination() {
+        const tableBody = document.getElementById('tableBody');
+        if (!tableBody) return;
+
+        rows = Array.from(tableBody.querySelectorAll('tr'));
+
+        if (rows.length === 0) {
+            const pagination = document.querySelector('.pagination-container');
+            const pageTotalRow = document.getElementById('pageTotalRow');
+
+            if (pagination) pagination.style.display = 'none';
+            if (pageTotalRow) pageTotalRow.style.display = 'none';
+            return;
+        }
+
+        displayPage(1);
+    }
+
+    function displayPage(page) {
+        const totalPages = Math.ceil(rows.length / rowsPerPage);
+        currentPage = page;
+
+        const start = (page - 1) * rowsPerPage;
+        const end = start + rowsPerPage;
+
+        let pageTotalDr = 0;
+        let pageTotalCr = 0;
+
+        rows.forEach((row, index) => {
+            if (index >= start && index < end) {
+                row.style.display = '';
+
+                // ONLY sum rows that the backend explicitly marked as countable
+                if (row.getAttribute('data-countable') === 'true') {
+                    const drCell = row.querySelector('.dr-cell');
+                    const crCell = row.querySelector('.cr-cell');
+
+                    pageTotalDr += parseCurrency(drCell ? drCell.textContent : '0');
+                    pageTotalCr += parseCurrency(crCell ? crCell.textContent : '0');
+                }
+            } else {
+                row.style.display = 'none';
+            }
+        });
+
+        // Toggle Grand Total Visibility based on Current Page
+        const grandTotalRow = document.getElementById('grandTotalRow');
+        if (grandTotalRow) {
+            if (currentPage === totalPages || totalPages === 0) {
+                grandTotalRow.style.display = ''; // Show on the last page
+            } else {
+                grandTotalRow.style.display = 'none'; // Hide on all other pages
+            }
+        }
+
+        const formatOptions = {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        };
+
+        const pageTotalDrEl = document.getElementById('pageTotalDr');
+        const pageTotalCrEl = document.getElementById('pageTotalCr');
+        const pageInfoEl = document.getElementById('pageInfo');
+
+        if (pageTotalDrEl) {
+            pageTotalDrEl.textContent = pageTotalDr.toLocaleString(undefined, formatOptions);
+        }
+
+        if (pageTotalCrEl) {
+            pageTotalCrEl.textContent = pageTotalCr.toLocaleString(undefined, formatOptions);
+        }
+
+        if (pageInfoEl) {
+            pageInfoEl.textContent =
+                `Showing rows ${start + 1} to ${Math.min(end, rows.length)} of ${rows.length}`;
+        }
+
+        renderPaginationButtons(totalPages);
+    }
+
+    function renderPaginationButtons(totalPages) {
+        const controls = document.getElementById('paginationControls');
+        const pagination = document.querySelector('.pagination-container');
+
+        if (!controls || !pagination) return;
+
+        controls.innerHTML = '';
+
+        if (totalPages <= 1) {
+            pagination.style.display = 'none';
+            return;
+        }
+
+        pagination.style.display = 'flex';
+
+        const prevBtn = document.createElement('button');
+        prevBtn.type = 'button';
+        prevBtn.textContent = 'Prev';
+        prevBtn.className = 'page-btn';
+        prevBtn.disabled = currentPage === 1;
+        prevBtn.onclick = () => displayPage(currentPage - 1);
+        controls.appendChild(prevBtn);
+
+        let startPage = Math.max(1, currentPage - 2);
+        let endPage = Math.min(totalPages, currentPage + 2);
+
+        for (let i = startPage; i <= endPage; i++) {
+            const pageBtn = document.createElement('button');
+            pageBtn.type = 'button';
+            pageBtn.textContent = i;
+            pageBtn.className = `page-btn ${i === currentPage ? 'active' : ''}`;
+            pageBtn.onclick = () => displayPage(i);
+            controls.appendChild(pageBtn);
+        }
+
+        const nextBtn = document.createElement('button');
+        nextBtn.type = 'button';
+        nextBtn.textContent = 'Next';
+        nextBtn.className = 'page-btn';
+        nextBtn.disabled = currentPage === totalPages;
+        nextBtn.onclick = () => displayPage(currentPage + 1);
+        controls.appendChild(nextBtn);
+    }
+
+    // === PRINT HELPERS ===
+    function escapeHtml(value) {
+        return String(value ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    function getCellText(row, index) {
+        const cell = row.cells[index];
+        return cell ? cell.textContent.trim().replace(/\s+/g, ' ') : '';
+    }
+
+    function buildPrintTableRows() {
+        const allRows = Array.from(document.querySelectorAll('#tableBody tr'));
+
+        return allRows.map(row => {
+            const levelClass = Array.from(row.classList).find(cls => cls.indexOf('level-') === 0) || '';
+            const level = row.getAttribute('data-level') || '0';
+            const paddingLeft = 8 + (parseInt(level, 10) || 0) * 12;
+
+            return `
+                <tr class="${escapeHtml(levelClass)}">
+                    <td style="padding-left:${paddingLeft}px;">${escapeHtml(getCellText(row, 0))}</td>
+                    <td>${escapeHtml(getCellText(row, 1))}</td>
+                    <td>${escapeHtml(getCellText(row, 2))}</td>
+                    <td style="text-align:right;">${escapeHtml(getCellText(row, 3))}</td>
+                    <td style="text-align:right;">${escapeHtml(getCellText(row, 4))}</td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    function buildPrintHtml() {
+        const dateFromText = document.getElementById('dateFrom')?.value || '{{ date_from }}';
+        const dateToText = document.getElementById('dateTo')?.value || '{{ date_to }}';
+        const printRows = buildPrintTableRows();
+        
+        // Grab the Grand Total values directly from the DOM
+        const grandTotalDr = document.getElementById('grandTotalDr')?.textContent || '0.00';
+        const grandTotalCr = document.getElementById('grandTotalCr')?.textContent || '0.00';
+
+        return `
+<!doctype html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Trial Balance Report</title>
+
+    <style>
+        @page {
+            size: A4 portrait;
+            margin: 10mm;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            background: #fff;
+            color: #222;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 10px;
+            line-height: 1.25;
+        }
+
+        .print-wrapper {
+            width: 100%;
+        }
+
+        .print-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            border-bottom: 2px solid #c78b2e;
+            padding-bottom: 6px;
+            margin-bottom: 8px;
+        }
+
+        .print-header h1 {
+            margin: 0;
+            font-size: 18px;
+            line-height: 1.2;
+        }
+
+        .report-filters {
+            text-align: right;
+            font-size: 10px;
+        }
+
+        .report-filters p {
+            margin: 0 0 3px 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            page-break-inside: auto;
+        }
+
+        thead {
+            display: table-header-group;
+        }
+
+        tr {
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+
+        th,
+        td {
+            border: 1px solid #777;
+            padding: 4px;
+            font-size: 9px;
+            line-height: 1.25;
+            vertical-align: top;
+            word-break: break-word;
+            white-space: normal;
+        }
+
+        th {
+            background: #c78b2e;
+            color: #fff;
+            font-weight: 700;
+            text-align: left;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        tbody tr:nth-child(even) {
+            background: #fdf9f4;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        .level-0 {
+            font-weight: 700;
+            background: #f8e9d2 !important;
+            border-top: 2px solid #c78b2e;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        .level-1 {
+            font-weight: 600;
+        }
+
+        .level-2 {
+            font-weight: 500;
+        }
+
+        .text-right {
+            text-align: right;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="print-wrapper">
+        <div class="print-header">
+            <h1>Trial Balance</h1>
+
+            <div class="report-filters">
+                <p><strong>Date From:</strong> ${escapeHtml(dateFromText)}</p>
+                <p><strong>Date To:</strong> ${escapeHtml(dateToText)}</p>
+            </div>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th style="width:32%;">Description</th>
+                    <th style="width:14%;">A/C Code</th>
+                    <th style="width:28%;">Name</th>
+                    <th style="width:13%; text-align:right;">Debit Balance</th>
+                    <th style="width:13%; text-align:right;">Credit Balance</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                ${printRows || `
+                    <tr>
+                        <td colspan="5" style="text-align:center;">No report rows found.</td>
+                    </tr>
+                `}
+                <tr style="font-weight:bold; background:#f9f9f9; border-top: 2px solid #c78b2e; page-break-inside: avoid;">
+                    <td colspan="3" style="text-align:right;">Grand Total:</td>
+                    <td style="text-align:right;">${escapeHtml(grandTotalDr)}</td>
+                    <td style="text-align:right;">${escapeHtml(grandTotalCr)}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>
+        `;
+    }
+
+    // === PRINT TO PDF ===
+    function printReport() {
+        const printHtml = buildPrintHtml();
+
+        const iframe = document.createElement('iframe');
+        iframe.setAttribute('title', 'Trial Balance Print Frame');
+
+        iframe.style.position = 'fixed';
+        iframe.style.right = '0';
+        iframe.style.bottom = '0';
+        iframe.style.width = '0';
+        iframe.style.height = '0';
+        iframe.style.border = '0';
+        iframe.style.opacity = '0';
+
+        document.body.appendChild(iframe);
+
+        const printWindow = iframe.contentWindow;
+        const printDocument = printWindow.document;
+
+        printDocument.open();
+        printDocument.write(printHtml);
+        printDocument.close();
+
+        setTimeout(() => {
+            printWindow.focus();
+            printWindow.print();
+
+            setTimeout(() => {
+                if (iframe && iframe.parentNode) {
+                    iframe.parentNode.removeChild(iframe);
+                }
+            }, 1000);
+        }, 300);
+    }
+
+    // === CSV EXPORT ===
+    function exportToExcel() {
+        const table = document.querySelector('.styled-table');
+        if (!table) return;
+
+        let csv = [];
+
+        for (let row of table.rows) {
+            // Skip the paginated page total and grand total from the UI
+            if (row.id === 'pageTotalRow' || row.id === 'grandTotalRow') continue;
+
+            let cols = [];
+
+            for (let cell of row.cells) {
+                let text = cell.textContent.trim().replace(/"/g, '""');
+                cols.push('"' + text + '"');
+            }
+
+            csv.push(cols.join(','));
+        }
+
+        const bom = '\uFEFF';
+        let blob = new Blob([bom + csv.join('\n')], {
+            type: 'text/csv;charset=utf-8;'
+        });
+
+        let a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'trial_balance.csv';
+
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+
+        URL.revokeObjectURL(a.href);
+    }
+
+    // View details on click
+    const dateFrom = "{{ date_from }}";
+    const dateTo = "{{ date_to }}";
+
+    function showDetails(accountId) {
+        window.location.href =
+            `/reports/trial-balance-detail?account_id=${encodeURIComponent(accountId)}&date_from=${encodeURIComponent(dateFrom)}&date_to=${encodeURIComponent(dateTo)}`;
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        setupPagination();
+
+        document.querySelectorAll('.clickable-row').forEach(row => {
+            row.addEventListener('click', () => {
+                const acctId = row.getAttribute('data-account-id');
+                if (acctId) {
+                    showDetails(acctId);
+                }
+            });
+        });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,2097 @@
+{% extends 'base.html' %}
+{% block title %}{% if view_mode %}View{% else %}Add{% endif %} Payment Voucher{% endblock %}
+{% block content %}
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+<style>
+
+  /* Overall styling for the input bar container */
+.farm-input-container {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 20px; 
+    width: 300px; 
+    background-color: #fff; /* White background for a clean look */
+    border-radius: 10px;
+    border: 1px solid #ddd; 
+    padding: 12px 15px; 
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+/* Label styling */
+.farm-input-container label {
+    font-weight: 600;
+    font-size: 16px;
+    color: #4a4a4a; 
+    margin-bottom: 8px; 
+}
+
+/* Input field styling */
+.farm-input-container input {
+    width: 100%;
+    padding: 10px;
+    font-size: 16px;
+    border-radius: 8px;
+    border: 1px solid #c78b2e; /* Using your main color for border */
+    outline: none;
+    box-sizing: border-box; 
+    transition: all 0.3s ease-in-out; 
+}
+
+/* Input field on focus styling */
+.farm-input-container input:focus {
+    border-color: #9a1f27; 
+    box-shadow: 0 0 10px rgba(154, 31, 39, 0.3); 
+}
+
+/* Heading "Add Sales" styling */
+h3 {
+    margin-top: 30px; /* Space above heading */
+    margin-bottom: 20px; /* Space above heading */
+    font-size: 24px; /* Larger font size for prominence */
+    font-weight: bold;
+    color: #000000c4; /* Matching your secondary color */
+}
+
+
+/* Section Styling */
+.section {
+border: 1px solid #ddd;
+border-radius: 10px;
+margin-bottom: 20px;
+padding: 15px;
+background-color: #fdfdfd;
+box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+position: relative;
+overflow: hidden;
+transition: max-height 0.3s ease, padding 0.3s ease;
+max-height: 1000px; /* Default max height for open sections */
+}
+
+.section-content {
+max-height: 0;
+overflow: hidden;
+transition: max-height 0.3s ease, padding 0.3s ease;
+}
+
+.section.open .section-content {
+max-height: 1000px; /* Default max-height */
+padding-top: 15px;
+}
+
+
+.section.open .section-heading i {
+transform: rotate(180deg); /* Rotate icon when section is open */
+}
+
+.section-heading {
+font-size: 18px;
+font-weight: 600;
+color: #9a1f27;
+cursor: pointer;
+display: flex;
+justify-content: space-between;
+align-items: center;
+padding: 10px;
+background-color: #f8f8f8;
+border-radius: 10px;
+transition: background-color 0.3s ease;
+}
+
+.section-heading:hover {
+background-color: #f2e6da;
+}
+
+.section-heading i {
+transition: transform 0.3s ease;
+}
+
+
+.flex-container {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px; /* Space between columns */
+}
+
+.flex-container .section {
+  flex: 1;
+  max-width: 48%; /* Adjust the width of sections */
+  box-sizing: border-box;
+}
+
+
+/* Spacing between form groups */
+.form-group {
+margin-bottom: 15px; /* Add spacing between each bar */
+}
+
+/* Allow form groups to wrap to the next line */
+.form-row {
+display: grid;
+grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); /* Dynamic columns based on available space */
+gap: 15px; /* Add space between items */
+}
+
+/* Control the width of form groups */
+.form-group {
+margin-bottom: 0; /* Remove any extra vertical spacing within the grid */
+}
+
+
+
+
+
+/* Form Group Styling */
+.form-group label {
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 5px;
+    display: block;
+}
+
+.form-control {
+    border: 1px solid #c78b2e;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 14px;
+    transition: all 0.3s ease;
+}
+
+.form-control:focus {
+    border-color: #9a1f27;
+    box-shadow: 0 0 8px rgba(154, 31, 39, 0.3);
+    outline: none;
+}
+
+/* Buttons */
+.btn {
+    background-color: #9a1f27;
+    color: white;
+    padding: 10px 15px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: background-color 0.3s ease, transform 0.3s ease;
+}
+
+.btn:hover {
+    background-color: #7e1921;
+    transform: translateY(-2px);
+}
+
+/* Table Enhancements */
+.form-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 20px;
+    font-size: 14px;
+}
+
+.form-table th, .form-table td {
+    padding: 10px;
+    border: 1px solid #ddd;
+    text-align: center;
+}
+
+.form-table th {
+    background-color: #c78b2e;
+    font-weight: bold;
+}
+
+/* Slightly wider columns for Account Title and Description/Remarks */
+.form-table td:nth-child(2),
+.form-table th:nth-child(2),
+.form-table td:nth-child(3),
+.form-table th:nth-child(3) {
+    width: 22%;  /* Previously 25%, now more balanced */
+    min-width: 180px;
+}
+
+/* Narrower and equal widths for Debit, Credit, and Action */
+.form-table td:nth-child(4),
+.form-table th:nth-child(4),
+.form-table td:nth-child(5),
+.form-table th:nth-child(5),
+.form-table td:nth-child(6),
+.form-table th:nth-child(6) {
+    width: 8.5%;
+    min-width: 90px;
+    white-space: nowrap;
+}
+
+/* Very narrow width for the serial number column */
+.form-table td:nth-child(1),
+.form-table th:nth-child(1) {
+    width: 5%;
+    min-width: 50px;
+    text-align: center;
+}
+
+
+.form-table td select.form-control,
+.form-table td input.form-control {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+
+
+/* Input fields for readonly data (like subtotal and grand total) */
+.form-table td input[readonly] {
+    background-color: #f5f5f5;
+    color: #555;
+}
+
+/* Update Delete Button */
+.btn-delete {
+    background-color: transparent;
+    border: none;
+    cursor: pointer;
+    font-size: 16px;
+    color: #9a1f27;
+    transition: transform 0.3s, color 0.2s;
+}
+
+.btn-delete:hover {
+    color: #c00;
+    transform: scale(1.3);
+}
+
+.btn-delete i {
+    font-size: 18px;
+    vertical-align: middle;
+}
+
+
+/* Add Sale Button */
+.add-sale-button {
+    text-align: center;
+    margin-top: 15px;
+}
+
+.add-sale-button button {
+    background-color: #c78b2e;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-size: 14px;
+    cursor: pointer;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    transition: background-color 0.3s ease;
+}
+
+.add-sale-button button:hover {
+    background-color: #9a1f27;
+}
+
+/* Remove arrows from number input */
+input[type="number"].no-spinner {
+    -moz-appearance: textfield;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+input[type="number"].no-spinner::-webkit-inner-spin-button,
+input[type="number"].no-spinner::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.add-product-button {
+    background-color: #c78b2e;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-size: 14px;
+    cursor: pointer;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    transition: background-color 0.3s ease;
+}
+
+.add-product-button:hover {
+    background-color: #9a1f27;
+}
+
+.reset-button {
+    background-color: #c78b2e;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-size: 14px;
+    cursor: pointer;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    transition: background-color 0.3s ease;
+}
+
+.reset-button:hover {
+    background-color: #c78b2e;
+}
+
+/* Animation for section transition */
+@keyframes slideDown {
+    from {
+        max-height: 0;
+    }
+    to {
+        max-height: 600px;
+    }
+}
+
+@keyframes slideUp {
+    from {
+        max-height: 600px;
+    }
+    to {
+        max-height: 0;
+    }
+}
+
+/* Dropdown Button Styling */
+.dropdown {
+    display: inline-flex;
+    position: relative;
+}
+
+.main-button {
+    background-color: #c78b2e;
+    color: white;
+    border: none;
+    border-radius: 8px 0 0 8px; /* Rounded left side */
+    padding: 10px 20px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+}
+
+.dropdown-toggle {
+    background-color: #c78b2e;
+    color: white;
+    border: none;
+    border-radius: 0 8px 8px 0; /* Rounded right side */
+    padding: 10px;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+}
+
+.dropdown-toggle:hover, .main-button:hover {
+    background-color: #9a1f27;
+}
+
+/* Dropdown Menu */
+.dropdown-menu {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    min-width: 160px;
+    z-index: 1000;
+}
+
+.dropdown-item {
+    padding: 10px;
+    text-align: left;
+    width: 100%;
+    background: none;
+    border: none;
+    cursor: pointer;
+}
+
+.dropdown-item:hover {
+    background-color: #f0f0f0;
+}
+
+.add-new-option {
+    color: #ff5733;
+}
+.add-new-option:hover {
+    color: #ff5733 !important; /* Ensures the color remains the same on hover */
+}
+@keyframes zoomIn {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.8);
+    }
+    100% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+    }
+}
+
+
+  /* Fix Select2 to match Bootstrap form-control */
+  .select2-container .select2-selection--single {
+      height: 38px !important;
+      padding: 6px 12px;
+      border: 1px solid #ced4da;
+      border-radius: 4px;
+      background-color: #fff;
+      display: flex;
+      align-items: center;
+  }
+
+  .select2-container--default .select2-selection--single .select2-selection__arrow {
+      height: 100%;
+      right: 10px;
+  }
+
+  .select2-container--default .select2-selection--single .select2-selection__rendered {
+      line-height: 24px;
+      padding-left: 0;
+      font-size: 14px;
+      color: #495057;
+  }
+
+  /* Fix the clear (X) button alignment */
+  .select2-container--default .select2-selection--single .select2-selection__clear {
+      margin-right: 30px;
+      color: #dc3545;
+      font-weight: bold;
+      font-size: 18px;
+  }
+
+  /* Fix width for consistent layout */
+  .select2-container {
+      width: 100% !important;
+  }
+
+  /* Dropdown options style */
+  .select2-results__option {
+      padding: 6px 12px;
+      font-size: 14px;
+  }
+
+  .select2-dropdown {
+      border-radius: 4px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+  }
+
+</style>
+
+<style>
+  /* General dropdown item hover style */
+.select2-results__option--highlighted[aria-selected] {
+    background-color: #f6f6f6 !important; /* Light gray hover */
+    color: #333 !important;               /* Standard text color */
+}
+
+  /* Special styling for + Add new option */
+  .select2-results__option.add-new-highlight {
+      color: #ff5733 !important;
+      font-weight: 600;
+  }
+
+  
+.add-new-option {
+    color: #ff5733;
+}
+.add-new-option:hover {
+    color: #ff5733 !important; /* Ensures the color remains the same on hover */
+}
+
+
+/* Special styling for + Add new option */
+  .select2-results__option.add-new-highlight {
+      color: #ff5733 !important;
+      font-weight: 600;
+  }
+
+  </style>
+
+<style>/* Wider columns: Account / Party / Product / Description */
+.form-table td:nth-child(2),
+.form-table th:nth-child(2) { width: 18%; min-width: 180px; }
+
+.form-table td:nth-child(3),
+.form-table th:nth-child(3) { width: 18%; min-width: 180px; }
+
+.form-table td:nth-child(4),
+.form-table th:nth-child(4) { width: 14%; min-width: 160px; }
+
+.form-table td:nth-child(5),
+.form-table th:nth-child(5) { width: 18%; min-width: 180px; }
+
+/* Debit / Credit / Action */
+.form-table td:nth-child(6),
+.form-table th:nth-child(6),
+.form-table td:nth-child(7),
+.form-table th:nth-child(7),
+.form-table td:nth-child(8),
+.form-table th:nth-child(8) {
+  width: 8%;
+  min-width: 90px;
+  white-space: nowrap;
+}
+
+/* Serial */
+.form-table td:nth-child(1),
+.form-table th:nth-child(1) {
+  width: 5%;
+  min-width: 50px;
+  text-align: center;
+}
+
+
+
+/* Sale Status (Hold / Post) */
+.sale-status-container {
+    display: flex;
+    gap: 25px;
+    margin: 15px 0 25px 0;
+    padding: 12px 20px;
+    background: #ffffff;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    width: fit-content;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+}
+
+.sale-status-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #4a4a4a;
+    cursor: pointer;
+    position: relative;
+}
+
+/* Hide default radio */
+.sale-status-option input {
+    display: none;
+}
+
+/* Custom radio look */
+.custom-radio {
+    width: 18px;
+    height: 18px;
+    border: 2px solid #c78b2e;
+    border-radius: 50%;
+    display: inline-block;
+    position: relative;
+}
+
+/* Selected state */
+.sale-status-option input:checked + .custom-radio::after {
+    content: '';
+    width: 10px;
+    height: 10px;
+    background: #c78b2e;
+    border-radius: 50%;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+}
+
+</style>
+
+
+
+
+<h3>
+  {% if view_mode %}View{% elif edit_mode %}Edit{% else %}Add New{% endif %} Payment Voucher
+</h3>
+
+<form
+  id="jv-form"
+  {% if not view_mode %}
+    action="{% if edit_mode %}
+              {{ url_for('edit_journal_voucher', jv_id=form_data.JVId) }}
+            {% else %}
+              {{ url_for('add_voucher_pay') }}
+            {% endif %}"
+    method="POST"
+  {% endif %}>
+
+
+  <!-- HOLD / POST -->
+{% if not view_mode %}
+<div class="sale-status-container" style="margin:15px 0;">
+    <label class="sale-status-option">
+        <input type="radio" name="jv_status" value="9101"
+                {% if not form_data or form_data.get('StatusID') == 9101 %}checked{% endif %}>
+          <span class="custom-radio"></span>
+          Hold
+    </label>
+
+    <label class="sale-status-option">
+        <input type="radio" name="jv_status" value="9100"
+                {% if form_data and form_data.get('StatusID') == 9100 %}checked{% endif %}>
+          <span class="custom-radio"></span>
+          Post
+    </label>
+</div>
+{% endif %}
+  
+  <!-- Header -->
+  <div class="section open" id="header-section">
+    <div class="section-heading" onclick="toggle('header-section')">
+      <span>Payment Voucher Header</span>
+      <i class="fas fa-chevron-down"></i>
+    </div>
+    <div class="section-content">
+      <div class="form-row">
+        <div class="form-group">
+          <label for="VoucherNo">Voucher No:</label>
+          <input type="text" id="VoucherNo" name="VoucherNo"
+                 class="form-control"
+                 value="{{ form_data.JVNumber if form_data else next_voucher_no }}"
+                 readonly>
+        </div>
+        <div class="form-group">
+          <label for="TransactionDate">Transaction Date:</label>
+          <input type="text" id="TransactionDate" name="TransactionDate"
+                 class="form-control"
+                 placeholder="DD/MM/YYYY"
+                 value="{{ form_data.TransactionDate if form_data else '' }}"
+                 autocomplete="off"
+                 {% if view_mode %}readonly{% else %}required{% endif %}>
+          {% if not view_mode %}
+          <script>
+            (function() {
+              var el = document.getElementById('TransactionDate');
+
+              // Set today's date as default if field is empty
+              if (el && !el.value) {
+                var t = new Date();
+                var dd = String(t.getDate()).padStart(2,'0');
+                var mm = String(t.getMonth()+1).padStart(2,'0');
+                var yyyy = t.getFullYear();
+                el.value = dd + '/' + mm + '/' + yyyy;
+              }
+
+              // Auto-format typed dates on blur or Enter key
+              function formatDateInput(val) {
+                val = val.trim();
+                // DDMMYY (6 digits) → DD/MM/YY
+                if (/^\d{6}$/.test(val)) {
+                  return val.slice(0,2) + '/' + val.slice(2,4) + '/' + val.slice(4,6);
+                }
+                // DDMMYYYY (8 digits) → DD/MM/YYYY
+                if (/^\d{8}$/.test(val)) {
+                  return val.slice(0,2) + '/' + val.slice(2,4) + '/' + val.slice(4,8);
+                }
+                // DD-MM-YYYY → DD/MM/YYYY
+                var m = /^(\d{2})-(\d{2})-(\d{4})$/.exec(val);
+                if (m) return m[1] + '/' + m[2] + '/' + m[3];
+                // Already DD/MM/YYYY or DD/MM/YY — leave as-is
+                return val;
+              }
+
+              function applyFormat() {
+                if (el.value) {
+                  el.value = formatDateInput(el.value);
+                }
+              }
+
+              el.addEventListener('blur', applyFormat);
+              el.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') { e.preventDefault(); applyFormat(); }
+              });
+            })();
+          </script>
+          {% endif %}
+        </div>
+        <div class="form-group">
+          <label for="AccountNo">Bank A/C No:</label>
+          <input type="text" id="AccountNo" name="AccountNo"
+            class="form-control"
+            value="{{ form_data.AccountNo or '' if form_data else '' }}"
+            {% if view_mode %}readonly{% endif %}>
+        </div>
+        <div class="form-group">
+          <label for="ChequeNo">Cheque No:</label>
+          <input type="text" id="ChequeNo" name="ChequeNo"
+              class="form-control"
+              value="{{ form_data.ChequeNo or '' if form_data else '' }}"
+              {% if view_mode %}readonly{% endif %}>
+        </div>
+        <div class="form-group">
+          <label for="ChequeDate">Cheque Date:</label>
+          <input type="date" id="ChequeDate" name="ChequeDate"
+                 class="form-control"
+                 value="{{ form_data.ChequeDate if form_data else '' }}"
+                 {% if view_mode %}readonly{% endif %}>
+        </div>
+        <div class="form-group" style="flex:1; min-width:200px;">
+          <label for="description">Description:</label>
+          <textarea id="description" name="description"
+                    class="form-control" rows="2"
+                    {% if view_mode %}readonly{% endif %}>{{ form_data.Description if form_data else '' }}</textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+<!-- Detail lines -->
+<table class="form-table" id="jvTable">
+<thead>
+  <tr>
+    <th>#</th>
+    <th>Account Title</th>
+    <th>Partner/Employee/Bank</th>
+    <th>Product</th>
+    <th>Description/Remarks</th>
+    <th>Debit</th>
+    <th>Credit</th>
+    <th>Action</th>
+  </tr>
+</thead>
+
+<tbody>
+{% if view_mode %}
+  {% for detail in details %}
+  <tr>
+    <td>{{ loop.index }}</td>
+
+    <!-- Account -->
+    <td>
+      <select class="form-control" disabled>
+        {% for id,name in accounts %}
+          <option value="{{ id }}"
+            {% if id == detail.AccountID %}selected{% endif %}>
+            {{ name }}
+          </option>
+        {% endfor %}
+      </select>
+    </td>
+
+    <!-- Partner / Employee -->
+    <td>
+      <input type="text" class="form-control" readonly
+        value="{% if detail.PartnerID %}{{ detail.PartnerID }}
+               {% elif detail.EmployeeID %}{{ detail.EmployeeID }}
+               {% else %}{% endif %}">
+    </td>
+
+    <!-- Product -->
+    <td>
+      <input type="text" class="form-control" readonly
+        value="{{ detail.ProductID or '' }}">
+    </td>
+
+    <!-- Line Description -->
+    <td>
+      <input type="text" class="form-control" readonly
+        value="{{ detail.LineDescription or '' }}">
+    </td>
+
+    <!-- Debit -->
+    <td>
+      <input type="number" class="form-control" readonly
+        value="{{ '%.2f'|format(detail.DebitAmount or 0) }}">
+    </td>
+
+    <!-- Credit -->
+    <td>
+      <input type="number" class="form-control" readonly
+        value="{{ '%.2f'|format(detail.CreditAmount or 0) }}">
+    </td>
+
+    <td></td>
+  </tr>
+  {% endfor %}
+
+{% elif details is defined and details %}
+  {# Edit mode: render existing details dynamically #}
+  {% for detail in details %}
+  <tr>
+    <td>{{ loop.index }}</td>
+
+    <td>
+      <select name="account_id[]" class="form-control select2 select2-account" required data-placeholder="Select Account">
+        <option></option>
+        {% for id,name in accounts %}
+          <option value="{{ id }}" {% if id == detail.AccountID %}selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+      </select>
+    </td>
+
+    <td>
+      <select name="party_emp_id[]" class="form-control select2 select2-party" data-placeholder="Select Partner/Employee/Bank">
+        <option></option>
+        {% set acct_is_bank = (detail.AccountID in bank_account_ids) %}
+        {% set options_to_use = bank_options if acct_is_bank else party_options %}
+        {% for val,text in options_to_use %}
+          <option value="{{ val }}"
+            {% if (val.startswith('P:') and detail.PartnerID and val.split(':')[1]|int == detail.PartnerID) or
+                   (val.startswith('E:') and detail.EmployeeID and val.split(':')[1]|int == detail.EmployeeID) or
+                   (val.startswith('B:') and detail.BankID and val.split(':')[1]|int == detail.BankID)
+            %}selected{% endif %}>
+            {{ text }}
+          </option>
+        {% endfor %}
+      </select>
+    </td>
+
+    <td>
+<select name="product_id[]" class="form-control select2 select2-product" data-placeholder="Select Product">
+  <option></option>
+  {% for pid,pname in products %}
+    <option value="{{ pid }}" {% if pid == detail.ProductID %}selected{% endif %}>{{ pname }}</option>
+  {% endfor %}
+</select>
+    </td>
+
+    <td><input type="text" name="line_description[]" class="form-control" value="{{ detail.LineDescription or '' }}"></td>
+
+    <td><input type="number" name="debit_amount[]" class="form-control no-spinner" min="0" value="{{ detail.DebitAmount or 0 }}" oninput="recalc()"></td>
+
+    <td><input type="number" name="credit_amount[]" class="form-control no-spinner" min="0" value="{{ detail.CreditAmount or 0 }}" oninput="recalc()"></td>
+
+    <td>
+      <button type="button" class="btn-delete" onclick="delRow(this)">
+        <i class="fas fa-trash-alt"></i>
+      </button>
+    </td>
+  </tr>
+  {% endfor %}
+
+{% else %}
+  {# Add-mode: your existing dynamic row template #}
+  <tr>
+    <td>1</td>
+
+    <td>
+      <select name="account_id[]" class="form-control select2 select2-account" required data-placeholder="Select Account">
+        <option></option>
+        {% for id,name in accounts %}
+          <option value="{{ id }}">{{ name }}</option>
+        {% endfor %}
+      </select>
+    </td>
+
+    <td>
+      <select name="party_emp_id[]" class="form-control select2 select2-party" data-placeholder="Select Partner/Employee/Bank">
+        <option></option>
+        {% for val,text in party_options %}
+          <option value="{{ val }}">{{ text }}</option>
+        {% endfor %}
+      </select>
+    </td>
+
+    <td>
+<select name="product_id[]" class="form-control select2 select2-product" data-placeholder="Select Product">
+  <option></option>
+  {% for pid,pname in products %}
+    <option value="{{ pid }}">{{ pname }}</option>
+  {% endfor %}
+</select>
+    </td>
+
+    <td><input type="text" name="line_description[]" class="form-control"></td>
+
+    <td><input type="number" name="debit_amount[]" class="form-control no-spinner" min="0" value="0" oninput="recalc()"></td>
+
+    <td><input type="number" name="credit_amount[]" class="form-control no-spinner" min="0" value="0" oninput="recalc()"></td>
+
+    <td>
+      <button type="button" class="btn-delete" onclick="delRow(this)">
+        <i class="fas fa-trash-alt"></i>
+      </button>
+    </td>
+  </tr>
+{% endif %}
+</tbody>
+
+<tfoot>
+  <tr>
+    <td colspan="5" style="text-align:right; font-weight:600; vertical-align:middle;">Balance:</td>
+    
+    <td colspan="2">
+      <input type="number" id="difference" class="form-control" readonly>
+      <div id="balanceMsg" style="margin-top:6px; font-size:0.9em;"></div>
+    </td>
+    
+    <td></td>
+  </tr>
+
+  <tr>
+    <td colspan="5" style="text-align:right; font-weight:600; vertical-align:middle;">Total:</td>
+    
+    <td><input type="number" id="totalDebit" class="form-control" readonly></td>
+    
+    <td><input type="number" id="totalCredit" class="form-control" readonly></td>
+    
+    <td></td>
+  </tr>
+</tfoot>
+</table> 
+
+<div class="form-actions" style="display:flex; flex-direction:column; align-items:flex-end; gap:10px;">
+
+  {% if not edit_mode and not view_mode %}
+  <small id="draftStatus"
+         style="display:block; font-weight:600; color:#777;">
+  </small>
+  {% endif %}
+
+  <div style="display:flex; gap:10px;">
+    {% if not view_mode %}
+      <button type="button" class="btn" onclick="addRows(2)">Add Rows</button>
+
+      {% if not edit_mode %}
+      <button type="button" class="btn" onclick="discardPVDraftAndReset()">
+        Discard Draft
+      </button>
+      {% endif %}
+
+      <button type="button" class="btn" onclick="resetForm()">Reset</button>
+
+      <button type="submit" id="submitBtn" class="btn" disabled>
+        {% if edit_mode %}Update{% else %}Submit{% endif %}
+      </button>
+    {% else %}
+      <a href="{{ url_for('list_journal_vouchers') }}" class="btn">Back to List</a>
+    {% endif %}
+  </div>
+
+</div>
+</form>
+
+<script>
+  // ───────────────────────────────────────────────────────────────────────────
+  // JV page script (FULL) — keeps your existing behavior + fixes Select2 on clones
+  // ───────────────────────────────────────────────────────────────────────────
+
+  const bankAccountIds = {{ bank_account_ids | tojson | safe }};
+  const partyOptions = {{ party_options | tojson | safe }};
+  const bankOptions = {{ bank_options | tojson | safe }};
+
+  function updatePartyDropdown(row) {
+    const acctSelect = row.querySelector('select.select2-account');
+    const partySelect = row.querySelector('select.select2-party');
+    if (!acctSelect || !partySelect) return;
+    
+    const acctId = parseInt(acctSelect.value) || 0;
+    const isBank = bankAccountIds.includes(acctId);
+    
+    const currentVal = partySelect.value;
+    partySelect.innerHTML = '<option></option>';
+    
+    const optionsToUse = isBank ? bankOptions : partyOptions;
+    optionsToUse.forEach(opt => {
+      const [val, text] = opt;
+      const option = new Option(text, val, false, val === currentVal);
+      partySelect.add(option);
+    });
+    
+    if (window.jQuery && jQuery.fn.select2) {
+        jQuery(partySelect).trigger('change.select2');
+    }
+  }
+
+  function toggle(id) {
+    document.getElementById(id).classList.toggle('open');
+  }
+
+  // ---------- Select2 helpers ----------
+  function formatAddNewOption(data) {
+    if (!data.id) return data.text;
+
+    if (data.id === "add-new") {
+      return $('<span style="color:#ff5733; font-weight:600;">+ Add New</span>');
+    }
+    return data.text;
+  }
+
+  function initJVSelect2() {
+    // guard (in case select2/jQuery not loaded for any reason)
+    if (!window.jQuery || !jQuery.fn || !jQuery.fn.select2) return;
+
+    // Destroy any existing select2 instances (important after cloning)
+    jQuery('#jvTable select.select2').each(function () {
+      if (jQuery(this).hasClass('select2-hidden-accessible')) {
+        jQuery(this).select2('destroy');
+      }
+    });
+
+    // Re-init on all current selects
+    jQuery('#jvTable select.select2').select2({
+      placeholder: function () {
+        return jQuery(this).data('placeholder') || 'Select Account';
+      },
+      allowClear: true,
+      width: '100%',
+      templateResult: formatAddNewOption,
+      templateSelection: formatAddNewOption
+    });
+  }
+
+  // ---------- Recalc + locking debit/credit ----------
+function recalc() {
+  let td = 0;
+  let tc = 0;
+
+  document.querySelectorAll('#jvTable tbody tr').forEach(row => {
+    const debitInput  = row.querySelector('input[name="debit_amount[]"]');
+    const creditInput = row.querySelector('input[name="credit_amount[]"]');
+
+    if (!debitInput || !creditInput) return;
+
+    // Attach input listeners only once per element
+    if (!debitInput.dataset.listenerAdded) {
+      debitInput.addEventListener('input', () => {
+        const debitValue = parseFloat(debitInput.value) || 0;
+
+        if (debitValue > 0) {
+          creditInput.value = '0';
+        }
+
+        recalc();
+      });
+
+      debitInput.dataset.listenerAdded = 'true';
+    }
+
+    if (!creditInput.dataset.listenerAdded) {
+      creditInput.addEventListener('input', () => {
+        const creditValue = parseFloat(creditInput.value) || 0;
+
+        if (creditValue > 0) {
+          debitInput.value = '0';
+        }
+
+        recalc();
+      });
+
+      creditInput.dataset.listenerAdded = 'true';
+    }
+
+    td += parseFloat(debitInput.value) || 0;
+    tc += parseFloat(creditInput.value) || 0;
+  });
+
+  const totalDebitInput = document.getElementById('totalDebit');
+  const totalCreditInput = document.getElementById('totalCredit');
+  const differenceInput = document.getElementById('difference');
+
+  if (totalDebitInput) {
+    totalDebitInput.value = td.toFixed(2);
+  }
+
+  if (totalCreditInput) {
+    totalCreditInput.value = tc.toFixed(2);
+  }
+
+  const diff = td - tc;
+
+  if (differenceInput) {
+    differenceInput.value = diff.toFixed(2);
+  }
+
+  const submitBtn = document.getElementById('submitBtn');
+  const msgEl = document.getElementById('balanceMsg');
+
+  if (msgEl) {
+    if (diff === 0 && (td > 0 || tc > 0)) {
+      msgEl.textContent = '✅ Balanced. You can submit.';
+      msgEl.style.color = 'green';
+    } else if (diff === 0) {
+      msgEl.textContent = 'Enter debit and credit amounts.';
+      msgEl.style.color = '#777';
+    } else {
+      msgEl.textContent = '⚠️ Debit and Credit must be equal (Balance should be 0)';
+      msgEl.style.color = 'red';
+    }
+  }
+
+  if (submitBtn) {
+    submitBtn.disabled = !(diff === 0 && td > 0 && tc > 0);
+  }
+
+  if (
+    window.pvDraftReady === true &&
+    typeof window.forcePVDraftSave === "function"
+  ) {
+    window.forcePVDraftSave();
+  }
+}
+
+
+
+// ---------- Row helpers ----------
+function updNums() {
+  document.querySelectorAll('#jvTable tbody tr')
+    .forEach((tr, i) => {
+      if (tr.cells[0]) {
+        tr.cells[0].innerText = i + 1;
+      }
+    });
+}
+
+
+  let JV_ROW_TEMPLATE = null;
+
+  function stripSelect2Artifacts(selectEl) {
+    // Remove select2 state classes/attrs that break cloning
+    selectEl.classList.remove('select2-hidden-accessible');
+
+    // Remove select2 attrs
+    selectEl.removeAttribute('data-select2-id');
+    selectEl.removeAttribute('tabindex');
+    selectEl.removeAttribute('aria-hidden');
+
+    // Remove ALL aria-* (Select2 adds a lot)
+    Array.from(selectEl.attributes).forEach(a => {
+      if (a.name.startsWith('aria-')) selectEl.removeAttribute(a.name);
+    });
+
+    // Reset style that might hide it
+    selectEl.style.display = '';
+  }
+
+  function cacheJVTemplateRow() {
+    const tbody = document.querySelector('#jvTable tbody');
+    const baseRow = tbody.querySelector('tr');
+
+    // Clone BEFORE we init select2 (or after stripping)
+    const clone = baseRow.cloneNode(true);
+
+    // Remove select2 UI containers from clone
+    clone.querySelectorAll('.select2-container').forEach(x => x.remove());
+
+    // Clean selects
+    clone.querySelectorAll('select').forEach(stripSelect2Artifacts);
+    clone.querySelectorAll('select').forEach(resetSelectToPlaceholder);
+
+    JV_ROW_TEMPLATE = clone;
+  }
+
+  function initSelect2ForRow(row) {
+    if (!window.jQuery || !jQuery.fn || !jQuery.fn.select2) return;
+
+    jQuery(row).find('select.select2').each(function () {
+      const $s = jQuery(this);
+
+      // If somehow already initialized, destroy first
+      if ($s.hasClass('select2-hidden-accessible')) {
+        $s.select2('destroy');
+      }
+
+      $s.select2({
+        placeholder: $s.data('placeholder') || 'Select',
+        allowClear: true,
+        width: '100%'
+      });
+    });
+  }
+
+  // Global event listener for dynamic rows
+  jQuery(document).on('change', 'select.select2-account', function() {
+      updatePartyDropdown(this.closest('tr'));
+  });
+
+  
+
+function addRows(n = 1) {
+  const tbody = document.querySelector('#jvTable tbody');
+
+  // Ensure we have a clean template cached
+  if (!JV_ROW_TEMPLATE) cacheJVTemplateRow();
+
+  for (let i = 0; i < n; i++) {
+    const clone = JV_ROW_TEMPLATE.cloneNode(true);
+
+    // Reset values
+    clone.querySelectorAll('input,select').forEach(el => {
+if (el.tagName === 'SELECT') {
+  resetSelectToPlaceholder(el);
+
+  if (el.name === "product_id[]") {
+    el.disabled = false;
+  }
+
+  if (el.dataset) {
+    delete el.dataset.partyListenerAdded;
+  }
+}
+    });
+
+    tbody.appendChild(clone);
+
+    // Init select2 only for the new row (NO global destroy/re-init)
+    initSelect2ForRow(clone);
+  }
+
+  updNums();
+  recalc();
+}
+
+function delRow(btn) {
+  const tbody = document.querySelector('#jvTable tbody');
+  const row   = btn.closest('tr');
+
+  if (!tbody || !row) return;
+
+  // Must keep at least 2 rows (1 pair)
+  if (tbody.rows.length <= 2) {
+    alert('At least two lines required.');
+    return;
+  }
+
+  const index = Array.from(tbody.rows).indexOf(row); // 0-based
+
+  // Determine pair mate:
+  // even index -> mate is next row
+  // odd  index -> mate is previous row
+  let mate = null;
+  if (index % 2 === 0) {
+    mate = tbody.rows[index + 1] || null;
+  } else {
+    mate = tbody.rows[index - 1] || null;
+  }
+
+  // Remove both (mate first to keep indices safe)
+  if (mate) mate.remove();
+  row.remove();
+
+  updNums();
+  recalc();
+  initJVSelect2(); // keep Select2 stable
+  
+}
+
+// --- helper: fully remove Select2 safely from a row (without breaking the <select>) ---
+function destroySelect2ForRow(row) {
+  // If Select2 is active, destroy it (this restores the original <select>)
+  if (window.jQuery && jQuery.fn && jQuery.fn.select2) {
+    jQuery(row).find('select.select2').each(function () {
+      const $s = jQuery(this);
+      if ($s.hasClass('select2-hidden-accessible')) {
+        $s.select2('destroy');
+      }
+    });
+  }
+
+  // Safety cleanup (in case anything is left behind)
+  row.querySelectorAll('.select2-container').forEach(x => x.remove());
+  row.querySelectorAll('select').forEach(sel => {
+    sel.classList.remove('select2-hidden-accessible');
+    sel.removeAttribute('data-select2-id');
+    sel.removeAttribute('tabindex');
+    sel.removeAttribute('aria-hidden');
+    sel.style.display = ''; // IMPORTANT: make sure it is visible
+    Array.from(sel.attributes).forEach(a => {
+      if (a.name.startsWith('aria-')) sel.removeAttribute(a.name);
+    });
+  });
+}
+function resetSelectToPlaceholder(selectEl) {
+  if (!selectEl) return;
+
+  // Destroy Select2 first if active
+  if (window.jQuery && jQuery.fn && jQuery.fn.select2) {
+    const $select = jQuery(selectEl);
+    if ($select.hasClass('select2-hidden-accessible')) {
+      $select.select2('destroy');
+    }
+  }
+
+  // Make sure a real blank placeholder option exists
+  let blankOption = selectEl.querySelector('option[value=""]');
+
+  if (!blankOption) {
+    blankOption = document.createElement('option');
+    blankOption.value = '';
+    blankOption.textContent = '';
+    selectEl.insertBefore(blankOption, selectEl.firstChild);
+  }
+
+  // Remove selected from all options
+  Array.from(selectEl.options).forEach(opt => {
+    opt.selected = false;
+    opt.removeAttribute('selected');
+  });
+
+  // Force blank option selected
+  blankOption.selected = true;
+  selectEl.value = '';
+
+  // Remove Select2 old artifacts
+  selectEl.classList.remove('select2-hidden-accessible');
+  selectEl.removeAttribute('data-select2-id');
+  selectEl.removeAttribute('tabindex');
+  selectEl.removeAttribute('aria-hidden');
+  selectEl.style.display = '';
+
+  Array.from(selectEl.attributes).forEach(a => {
+    if (a.name.startsWith('aria-')) {
+      selectEl.removeAttribute(a.name);
+    }
+  });
+}
+
+
+// --- helper: reset one row to blank defaults (and re-init Select2) ---
+function resetJVRow(row) {
+  destroySelect2ForRow(row);
+
+  row.querySelectorAll('input, select').forEach(el => {
+    if (el.tagName === 'SELECT') {
+      resetSelectToPlaceholder(el);
+
+      if (el.name === "product_id[]") {
+        el.disabled = false;
+      }
+
+      if (el.dataset) {
+        delete el.dataset.partyListenerAdded;
+      }
+    } else {
+      el.value = (el.type === 'number') ? '0' : '';
+
+      if (el.dataset) {
+        delete el.dataset.listenerAdded;
+      }
+    }
+  });
+
+  initSelect2ForRow(row);
+  
+  // reset dropdown options back to defaults
+  updatePartyDropdown(row);
+}
+
+
+
+// ✅ FIXED resetForm (drop-in replacement)
+function resetForm() {
+  const tbody = document.querySelector('#jvTable tbody');
+
+  // Clear extra rows, keep ONLY the first row
+  while (tbody.rows.length > 1) tbody.deleteRow(-1);
+
+  // Reset the first row properly (destroy select2 -> reset -> re-init)
+  const firstRow = tbody.rows[0];
+  resetJVRow(firstRow);
+
+  // Important: rebuild template from a clean row
+  JV_ROW_TEMPLATE = null;
+
+  // Ensure total 2 rows (your logic expects pairs)
+  addRows(1);
+
+  updNums();
+  recalc();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  {% if not view_mode and not edit_mode %}
+    // Add-mode only
+    resetForm();
+    recalc();
+    initJVSelect2();
+  {% else %}
+    // Edit/View mode
+    document.querySelectorAll('#jvTable tbody tr').forEach(row => {
+      initSelect2ForRow(row);
+
+      const prodSel = row.querySelector('select[name="product_id[]"]');
+      if (prodSel) prodSel.disabled = false;
+    });
+    recalc();
+  {% endif %}
+});
+
+</script>
+
+
+{% if not edit_mode and not view_mode %}
+
+<script>
+(function () {
+    const FORM_NAME = "add_payment_voucher";
+    const FORM_SELECTOR = "#jv-form";
+    const TABLE_BODY_SELECTOR = "#jvTable tbody";
+
+    let restoreInProgress = false;
+    let userHasChangedForm = false;
+    let debounceTimer = null;
+    let saveInProgress = false;
+    let savedTemplateRow = null;
+
+    function getStatusEl() {
+        return document.getElementById("draftStatus");
+    }
+
+    function setDraftStatus(message, color) {
+        const el = getStatusEl();
+        if (!el) return;
+
+        el.innerText = message || "";
+        el.style.color = color || "#777";
+    }
+
+    function isNonEmpty(value) {
+        return value !== null && value !== undefined && String(value).trim() !== "";
+    }
+
+    function cleanNumberValue(value) {
+        if (value === null || value === undefined) return "";
+        return String(value).replace(/,/g, "").trim();
+    }
+
+    function getFieldValue(selector) {
+        const el = document.querySelector(selector);
+        return el ? (el.value || "") : "";
+    }
+
+    function setFieldValue(selector, value) {
+        const el = document.querySelector(selector);
+        if (!el) return;
+
+        el.value = value || "";
+        el.setAttribute("value", value || "");
+    }
+
+    function setNumberFieldValue(el, value) {
+        if (!el) return;
+
+        const cleaned = cleanNumberValue(value);
+        el.value = cleaned;
+        el.setAttribute("value", cleaned);
+    }
+
+    function getCheckedValue(name) {
+        const checked = document.querySelector(`input[name="${name}"]:checked`);
+        return checked ? checked.value : "";
+    }
+
+    function setCheckedValue(name, value) {
+        if (!value) return;
+
+        const radio = document.querySelector(`input[name="${name}"][value="${value}"]`);
+        if (radio) {
+            radio.checked = true;
+        }
+    }
+
+    function removeSelect2Artifacts(selectEl) {
+        if (!selectEl) return;
+
+        // Strip main classes and attributes
+        selectEl.classList.remove("select2-hidden-accessible");
+        selectEl.removeAttribute("data-select2-id");
+        selectEl.removeAttribute("tabindex");
+        selectEl.removeAttribute("aria-hidden");
+        selectEl.style.display = "";
+
+        Array.from(selectEl.attributes).forEach(attr => {
+            if (attr.name.startsWith("aria-")) {
+                selectEl.removeAttribute(attr.name);
+            }
+        });
+
+        // CRITICAL FIX: Strip Select2 IDs from all inner options
+        selectEl.querySelectorAll('[data-select2-id]').forEach(opt => {
+            opt.removeAttribute('data-select2-id');
+        });
+    }
+
+    function destroySelect2InRow(row) {
+        if (!row) return;
+
+        if (window.jQuery && jQuery.fn && jQuery.fn.select2) {
+            jQuery(row).find("select.select2").each(function () {
+                const $select = jQuery(this);
+
+                if ($select.hasClass("select2-hidden-accessible")) {
+                    try {
+                        $select.select2("destroy");
+                    } catch (e) {
+                        console.warn("Select2 destroy skipped:", e);
+                    }
+                }
+            });
+        }
+
+        // Remove any injected span UI elements
+        row.querySelectorAll(".select2-container").forEach(x => x.remove());
+
+        // Clean up the raw selects
+        row.querySelectorAll("select").forEach(selectEl => {
+            removeSelect2Artifacts(selectEl);
+        });
+    }
+
+    function ensureBlankOption(selectEl) {
+        if (!selectEl) return null;
+
+        let blankOption = selectEl.querySelector('option[value=""]');
+
+        if (!blankOption) {
+            blankOption = document.createElement("option");
+            blankOption.value = "";
+            blankOption.textContent = "";
+            selectEl.insertBefore(blankOption, selectEl.firstChild);
+        }
+
+        blankOption.value = "";
+        blankOption.textContent = "";
+
+        return blankOption;
+    }
+
+    function forceSelectPlaceholder(selectEl) {
+        if (!selectEl) return;
+
+        if (window.jQuery && jQuery.fn && jQuery.fn.select2) {
+            const $select = jQuery(selectEl);
+
+            if ($select.hasClass("select2-hidden-accessible")) {
+                try {
+                    $select.select2("destroy");
+                } catch (e) {
+                    console.warn("Select2 destroy skipped:", e);
+                }
+            }
+        }
+
+        removeSelect2Artifacts(selectEl);
+
+        const blankOption = ensureBlankOption(selectEl);
+
+        Array.from(selectEl.options).forEach(opt => {
+            opt.selected = false;
+            opt.removeAttribute("selected");
+        });
+
+        if (blankOption) {
+            blankOption.selected = true;
+        }
+
+        selectEl.value = "";
+        selectEl.selectedIndex = 0;
+
+        if (selectEl.name === "product_id[]") {
+            selectEl.disabled = false;
+        }
+    }
+
+    function refreshAllSelect2() {
+        if (!window.jQuery || !jQuery.fn || !jQuery.fn.select2) return;
+
+        document.querySelectorAll(`${TABLE_BODY_SELECTOR} tr`).forEach(row => {
+            jQuery(row).find("select.select2").each(function () {
+                const $select = jQuery(this);
+                
+                // Keep the current DOM value
+                const currentValue = this.value;
+
+                if ($select.hasClass("select2-hidden-accessible")) {
+                    $select.select2("destroy");
+                }
+
+                removeSelect2Artifacts(this);
+
+                if ($select.find('option[value=""]').length === 0) {
+                    $select.prepend('<option value=""></option>');
+                }
+
+                $select.select2({
+                    placeholder: $select.data("placeholder") || "Select",
+                    allowClear: true,
+                    width: "100%",
+                    templateResult: typeof window.formatAddNewOption === "function" ? window.formatAddNewOption : undefined,
+                    templateSelection: typeof window.formatAddNewOption === "function" ? window.formatAddNewOption : undefined
+                });
+
+                // Restore the value properly
+                $select.val(currentValue).trigger("change.select2");
+            });
+        });
+    }
+
+    function initSavedTemplateRow() {
+        const tbody = document.querySelector(TABLE_BODY_SELECTOR);
+        if (!tbody) return;
+
+        const firstRow = tbody.querySelector("tr");
+        if (!firstRow || savedTemplateRow) return;
+
+        const clone = firstRow.cloneNode(true);
+
+        // CRITICAL FIX: Nuke all select2 containers and IDs immediately on clone
+        clone.querySelectorAll(".select2-container").forEach(x => x.remove());
+        clone.querySelectorAll('[data-select2-id]').forEach(el => {
+            el.removeAttribute('data-select2-id');
+        });
+
+        clone.querySelectorAll("input, select").forEach(el => {
+            if (el.tagName === "SELECT") {
+                removeSelect2Artifacts(el);
+                forceSelectPlaceholder(el);
+            } else {
+                el.value = (el.type === "number") ? "0" : "";
+                if (el.dataset) {
+                    delete el.dataset.listenerAdded;
+                }
+            }
+        });
+
+        savedTemplateRow = clone;
+    }
+
+    function getSelectValueSafe(row, selector) {
+        const el = row.querySelector(selector);
+        return el ? (el.value || "") : "";
+    }
+
+    function collectRows() {
+        const rows = [];
+
+        document.querySelectorAll(`${TABLE_BODY_SELECTOR} tr`).forEach(row => {
+            const accountId = getSelectValueSafe(row, 'select[name="account_id[]"]');
+            const partyEmpId = getSelectValueSafe(row, 'select[name="party_emp_id[]"]');
+            const productId = getSelectValueSafe(row, 'select[name="product_id[]"]');
+            const lineDesc = row.querySelector('input[name="line_description[]"]')?.value || "";
+            const debit = cleanNumberValue(row.querySelector('input[name="debit_amount[]"]')?.value || "");
+            const credit = cleanNumberValue(row.querySelector('input[name="credit_amount[]"]')?.value || "");
+
+            const debitNum = parseFloat(debit || "0") || 0;
+            const creditNum = parseFloat(credit || "0") || 0;
+
+            const hasRealLineData =
+                isNonEmpty(partyEmpId) ||
+                isNonEmpty(productId) ||
+                isNonEmpty(lineDesc) ||
+                debitNum > 0 ||
+                creditNum > 0;
+
+            rows.push({
+                account_id: hasRealLineData ? accountId : "",
+                party_emp_id: partyEmpId,
+                product_id: productId,
+                line_description: lineDesc,
+                debit_amount: debit,
+                credit_amount: credit
+            });
+        });
+
+        return rows;
+    }
+
+    function collectDraftData() {
+        return {
+            voucherNo: getFieldValue("#VoucherNo"),
+            transactionDate: getFieldValue("#TransactionDate"),
+            accountNo: getFieldValue("#AccountNo"),
+            chequeNo: getFieldValue("#ChequeNo"),
+            chequeDate: getFieldValue("#ChequeDate"),
+            description: getFieldValue("#description"),
+            jv_status: getCheckedValue("jv_status"),
+            totalDebit: cleanNumberValue(getFieldValue("#totalDebit")),
+            totalCredit: cleanNumberValue(getFieldValue("#totalCredit")),
+            difference: cleanNumberValue(getFieldValue("#difference")),
+            rows: collectRows()
+        };
+    }
+
+    function rowHasUsefulData(row) {
+        if (!row) return false;
+
+        return (
+            isNonEmpty(row.account_id) ||
+            isNonEmpty(row.party_emp_id) ||
+            isNonEmpty(row.product_id) ||
+            isNonEmpty(row.line_description) ||
+            parseFloat(row.debit_amount || "0") > 0 ||
+            parseFloat(row.credit_amount || "0") > 0
+        );
+    }
+
+    function hasUsefulDraftData(data) {
+        if (!data) return false;
+
+        if (isNonEmpty(data.transactionDate)) return true;
+        if (isNonEmpty(data.accountNo)) return true;
+        if (isNonEmpty(data.chequeNo)) return true;
+        if (isNonEmpty(data.chequeDate)) return true;
+        if (isNonEmpty(data.description)) return true;
+
+        if (data.rows && data.rows.some(rowHasUsefulData)) {
+            return true;
+        }
+
+        return false;
+    }
+
+    function markChangedAndScheduleSave() {
+        if (restoreInProgress) return;
+
+        userHasChangedForm = true;
+        setDraftStatus("Unsaved changes...", "#c78b2e");
+
+        clearTimeout(debounceTimer);
+
+        debounceTimer = setTimeout(function () {
+            saveDraftNow(false, true);
+        }, 500);
+    }
+
+    async function saveDraftNow(silent = true, force = false) {
+        if (restoreInProgress) return;
+        if (saveInProgress) return;
+        if (!force && !userHasChangedForm) return;
+
+        const form = document.querySelector(FORM_SELECTOR);
+        if (!form) return;
+
+        const draftData = collectDraftData();
+
+        if (!hasUsefulDraftData(draftData)) return;
+
+        try {
+            saveInProgress = true;
+
+            const response = await fetch("/draft/save", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    form_name: FORM_NAME,
+                    draft_data: draftData
+                })
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                userHasChangedForm = true;
+                const now = new Date();
+                setDraftStatus("Draft updated at " + now.toLocaleTimeString(), "#0f7b3f");
+            } else {
+                if (!silent) setDraftStatus("Draft not saved", "#b00020");
+            }
+
+        } catch (err) {
+            console.error("PV draft save failed:", err);
+            if (!silent) setDraftStatus("Draft save failed", "#b00020");
+        } finally {
+            saveInProgress = false;
+        }
+    }
+
+    function clearRowsForRestore() {
+        const tbody = document.querySelector(TABLE_BODY_SELECTOR);
+        if (!tbody) return;
+        tbody.innerHTML = "";
+    }
+
+    function createEmptyRow() {
+        const tbody = document.querySelector(TABLE_BODY_SELECTOR);
+        if (!tbody) return null;
+
+        if (!savedTemplateRow) {
+            initSavedTemplateRow();
+        }
+
+        if (!savedTemplateRow) {
+            console.error("No PV template row found for restore.");
+            return null;
+        }
+
+        const row = savedTemplateRow.cloneNode(true);
+
+        // Extra safety check on clone insertion
+        row.querySelectorAll('[data-select2-id]').forEach(el => el.removeAttribute('data-select2-id'));
+        
+        tbody.appendChild(row);
+        return row;
+    }
+
+    function setRowSelectField(row, selector, value) {
+        const el = row.querySelector(selector);
+        if (!el) return;
+
+        const cleanValue = value ? String(value) : "";
+        el.value = cleanValue; // Just set the DOM value, refreshAllSelect2 handles the UI later
+    }
+
+    function setRowTextField(row, selector, value) {
+        const el = row.querySelector(selector);
+        if (!el) return;
+
+        el.value = value || "";
+        el.setAttribute("value", value || "");
+    }
+
+    function setRowNumberField(row, selector, value) {
+        const el = row.querySelector(selector);
+        setNumberFieldValue(el, value);
+    }
+
+    function sanitizeRestoreRow(rowData) {
+        const debitNum = parseFloat(rowData.debit_amount || "0") || 0;
+        const creditNum = parseFloat(rowData.credit_amount || "0") || 0;
+
+        const hasRealLineData =
+            isNonEmpty(rowData.party_emp_id) ||
+            isNonEmpty(rowData.product_id) ||
+            isNonEmpty(rowData.line_description) ||
+            debitNum > 0 ||
+            creditNum > 0;
+
+        if (!hasRealLineData) {
+            rowData.account_id = "";
+        }
+
+        return rowData;
+    }
+
+    function restoreRows(rows) {
+        initSavedTemplateRow();
+        clearRowsForRestore();
+
+        let safeRows = Array.isArray(rows) ? rows.map(sanitizeRestoreRow) : [];
+
+        // Ensure we always have at least 2 rows (1 pair)
+        if (safeRows.length === 0) {
+            createEmptyRow();
+            createEmptyRow();
+        } else {
+            safeRows.forEach(rowData => {
+                const row = createEmptyRow();
+                if (!row) return;
+
+                setRowSelectField(row, 'select[name="account_id[]"]', rowData.account_id);
+                setRowSelectField(row, 'select[name="party_emp_id[]"]', rowData.party_emp_id);
+                setRowSelectField(row, 'select[name="product_id[]"]', rowData.product_id);
+                setRowTextField(row, 'input[name="line_description[]"]', rowData.line_description);
+                setRowNumberField(row, 'input[name="debit_amount[]"]', rowData.debit_amount || "0");
+                setRowNumberField(row, 'input[name="credit_amount[]"]', rowData.credit_amount || "0");
+            });
+        }
+
+        // Initialize/Refresh all UI elements globally AFTER DOM is built
+        setTimeout(() => {
+            refreshAllSelect2();
+            if (typeof window.updNums === "function") window.updNums();
+            if (typeof window.recalc === "function") window.recalc();
+        }, 50);
+    }
+
+    function restoreDraftData(data) {
+        restoreInProgress = true;
+
+        setFieldValue("#VoucherNo", data.voucherNo);
+        setFieldValue("#TransactionDate", data.transactionDate);
+        setFieldValue("#AccountNo", data.accountNo);
+        setFieldValue("#ChequeNo", data.chequeNo);
+        setFieldValue("#ChequeDate", data.chequeDate);
+        setFieldValue("#description", data.description);
+        setCheckedValue("jv_status", data.jv_status || "9101");
+
+        restoreRows(data.rows);
+
+        setTimeout(function () {
+            setNumberFieldValue(document.getElementById("totalDebit"), data.totalDebit);
+            setNumberFieldValue(document.getElementById("totalCredit"), data.totalCredit);
+            setNumberFieldValue(document.getElementById("difference"), data.difference);
+
+            if (typeof window.recalc === "function") {
+                window.recalc();
+            }
+
+            restoreInProgress = false;
+            userHasChangedForm = true;
+
+            setDraftStatus("Draft restored", "#0f7b3f");
+
+            saveDraftNow(true, true);
+        }, 500);
+    }
+
+    async function checkAndRestoreDraft() {
+        try {
+            const response = await fetch(`/draft/load/${FORM_NAME}`);
+            const result = await response.json();
+
+            if (!result.success || !result.has_draft) return;
+
+            if (!hasUsefulDraftData(result.draft_data)) {
+                await discardPVDraft(false, true);
+                return;
+            }
+
+            const restore = confirm(
+                "You have an unsaved Payment Voucher draft from " +
+                result.updated_at +
+                ". Do you want to restore it?"
+            );
+
+            if (restore) {
+                restoreDraftData(result.draft_data);
+            } else {
+                await discardPVDraft(false, true);
+            }
+
+        } catch (err) {
+            console.error("PV draft restore failed:", err);
+        }
+    }
+
+    async function discardPVDraft(showConfirm = true, silent = false) {
+        if (showConfirm) {
+            const ok = confirm("Are you sure you want to discard this Payment Voucher draft?");
+            if (!ok) return;
+        }
+
+        try {
+            await fetch(`/draft/clear/${FORM_NAME}`, {
+                method: "POST"
+            });
+
+            userHasChangedForm = false;
+
+            if (!silent) {
+                setDraftStatus("Draft discarded", "#b00020");
+            }
+
+            if (typeof window.resetForm === "function") {
+                window.resetForm();
+            } else {
+                clearRowsForRestore();
+                createEmptyRow();
+                createEmptyRow();
+                setTimeout(refreshAllSelect2, 50);
+            }
+
+            setFieldValue("#TransactionDate", "");
+            setFieldValue("#AccountNo", "");
+            setFieldValue("#ChequeNo", "");
+            setFieldValue("#ChequeDate", "");
+            setFieldValue("#description", "");
+            setCheckedValue("jv_status", "9101");
+
+            if (typeof window.recalc === "function") {
+                window.recalc();
+            }
+
+        } catch (err) {
+            console.error("PV draft discard failed:", err);
+            if (!silent) setDraftStatus("Unable to discard draft", "#b00020");
+        }
+    }
+
+    function attachChangeListeners() {
+        const form = document.querySelector(FORM_SELECTOR);
+        if (!form) return;
+
+        form.addEventListener("input", markChangedAndScheduleSave, true);
+        form.addEventListener("change", markChangedAndScheduleSave, true);
+
+        document.addEventListener("input", function (e) {
+            if (e.target.closest(FORM_SELECTOR)) {
+                markChangedAndScheduleSave();
+            }
+        }, true);
+
+        document.addEventListener("change", function (e) {
+            if (e.target.closest(FORM_SELECTOR)) {
+                markChangedAndScheduleSave();
+            }
+        }, true);
+
+        if (window.jQuery) {
+            jQuery(document).on(
+                "select2:select select2:clear change",
+                `${FORM_SELECTOR} select`,
+                function () {
+                    markChangedAndScheduleSave();
+                }
+            );
+        }
+
+        if (typeof window.addRows === "function" && !window.addRows._pvDraftPatched) {
+            const originalAddRows = window.addRows;
+            window.addRows = function () {
+                originalAddRows.apply(this, arguments);
+                markChangedAndScheduleSave();
+            };
+            window.addRows._pvDraftPatched = true;
+        }
+
+        if (typeof window.delRow === "function" && !window.delRow._pvDraftPatched) {
+            const originalDelRow = window.delRow;
+            window.delRow = function () {
+                originalDelRow.apply(this, arguments);
+                markChangedAndScheduleSave();
+            };
+            window.delRow._pvDraftPatched = true;
+        }
+
+        if (typeof window.resetForm === "function" && !window.resetForm._pvDraftPatched) {
+            const originalResetForm = window.resetForm;
+            window.resetForm = function () {
+                originalResetForm.apply(this, arguments);
+                markChangedAndScheduleSave();
+            };
+            window.resetForm._pvDraftPatched = true;
+        }
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+        const form = document.querySelector(FORM_SELECTOR);
+        if (!form) return;
+
+        setTimeout(function () {
+            initSavedTemplateRow();
+            checkAndRestoreDraft();
+            attachChangeListeners();
+        }, 250);
+
+        setInterval(function () {
+            saveDraftNow(true, false);
+        }, 10000);
+
+        window.addEventListener("beforeunload", function () {
+            if (userHasChangedForm) {
+                saveDraftNow(true, true);
+            }
+        });
+    });
+
+    window.pvDraftReady = true;
+
+    window.forcePVDraftSave = function () {
+        if (restoreInProgress) return;
+        userHasChangedForm = true;
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(function () {
+            saveDraftNow(false, true);
+        }, 500);
+    };
+
+    window.discardPVDraftAndReset = function () {
+        discardPVDraft(true, false);
+    };
+
+})();
+</script>
+
+{% endif %}
+
+
+
+{% endblock %}

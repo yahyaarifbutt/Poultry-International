@@ -1,0 +1,700 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<!-- FontAwesome for standard icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+{% set all_roles = get_all_roles() %}
+{% set all_users = get_all_users() %}
+{% set is_roles_active = request.path == '/roles' %}
+
+<style>
+    /* ------------------------------------------------------------- */
+    /* CORE STYLING - Follows PI Standard System Design              */
+    /* ------------------------------------------------------------- */
+    .table              { width:100%; border-collapse:separate; border-spacing:0; background:#fff; }
+    .table thead        { background:#c78b2e; color:#fff; font-size:14px; text-transform:uppercase; font-weight:700; }
+    .table thead th     { padding:12px; }
+    .table tbody tr     { transition:.2s }
+    .table tbody tr:nth-child(even){ background:#f9f9f9 }
+    .table tbody tr:hover{ background:rgba(199,139,46,.1); cursor:pointer }
+    .table td           { padding:12px; font-size:14px; white-space:nowrap; vertical-align: middle; }
+    .table {
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+    
+    /* Standard Button styling */
+    .btn {
+      background-color: #c78b2e;
+      color: white;
+      padding: 10px 26px;
+      border: none;
+      border-radius: 25px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background-color 0.3s ease, transform 0.2s ease;
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
+      min-width: 160px;
+      text-align: center;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    .btn:hover {
+      background-color: #e0a848;
+      transform: translateY(-2px);
+    }
+
+    /* Standard edit/delete cogs */
+    .btn-edit {
+      background-color: transparent;
+      border: none;
+      cursor: pointer;
+      font-size: 16px;
+      color: #c78b2e;
+      margin-right: 12px;
+      transition: transform 0.3s, color 0.2s;
+    }
+
+    .btn-edit:hover {
+      color: #856404;
+      transform: scale(1.3);
+    }
+
+    .btn-delete {
+      background-color: transparent;
+      border: none;
+      cursor: pointer;
+      font-size: 16px;
+      color: #9a1f27;
+      transition: transform 0.3s, color 0.2s;
+    }
+
+    .btn-delete:hover {
+      color: #c00;
+      transform: scale(1.3);
+    }
+
+    /* Tabs Styling */
+    .nav-tabs-custom {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 25px;
+        border-bottom: 2px solid #ced4da;
+        padding-bottom: 1px;
+    }
+
+    .tab-link {
+        background: transparent;
+        border: none;
+        padding: 12px 24px;
+        font-size: 16px;
+        font-weight: 700;
+        color: #666;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        position: relative;
+        border-bottom: 3px solid transparent;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .tab-link:hover {
+        color: #c78b2e;
+    }
+
+    .tab-link.active {
+        color: #9a1f27;
+        border-bottom-color: #9a1f27;
+    }
+
+    .tab-content {
+        display: none;
+    }
+
+    .tab-content.active {
+        display: block;
+        animation: tabFadeIn 0.3s ease;
+    }
+
+    @keyframes tabFadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+    }
+
+    /* Filters Style Search box */
+    .form-group {
+        display: flex;
+        flex-direction: column;
+        margin-bottom: 20px;
+    }
+
+    .form-group label {
+        font-weight: bold;
+        color: #555;
+        margin-bottom: 6px;
+    }
+
+    .form-group input[type="text"] {
+        padding: 10px 12px;
+        font-size: 15px;
+        border: 2px solid #c78b2e;
+        border-radius: 8px;
+        background-color: #fff;
+        color: #090909;
+        height: 45px;
+        transition: all 0.3s ease-in-out;
+        width: 100%;
+        max-width: 320px;
+    }
+
+    .form-group input[type="text"]:focus {
+        border-color: #9a1f27;
+        box-shadow: 0 0 8px rgba(154, 31, 39, 0.3);
+        outline: none;
+    }
+
+    /* System Badge Pill details */
+    .badge-pill {
+        background-color: #fef3e7;
+        color: #9a1f27;
+        border: 1px solid #c78b2e;
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-size: 11px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        text-transform: uppercase;
+        margin: 2px;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+
+    .badge-pill.admin-badge {
+        background-color: #d4edda;
+        color: #155724;
+        border-color: #c3e6cb;
+    }
+
+    /* Switch Toggles for Status switcher */
+    .switch-toggle {
+        position: relative;
+        display: inline-block;
+        width: 46px;
+        height: 24px;
+    }
+
+    .switch-toggle input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+
+    .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background-color: #ccc;
+        transition: .3s;
+        border-radius: 24px;
+    }
+
+    .slider:before {
+        position: absolute;
+        content: "";
+        height: 18px;
+        width: 18px;
+        left: 3px;
+        bottom: 3px;
+        background-color: white;
+        transition: .3s;
+        border-radius: 50%;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+
+    input:checked + .slider {
+        background-color: #2e7d32;
+    }
+
+    input:checked + .slider:before {
+        transform: translateX(22px);
+    }
+
+    /* Role reassign dropdowns */
+    .role-selector {
+        padding: 6px 12px;
+        border: 1px solid #c78b2e;
+        border-radius: 20px;
+        font-size: 13px;
+        background-color: #fef3e7;
+        color: #333;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .role-selector:focus {
+        border-color: #9a1f27;
+        outline: none;
+    }
+
+    /* Checklist matrix styling inside modal */
+    .permission-grid-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 15px;
+    }
+
+    .permission-grid-table th {
+        background-color: #9a1f27;
+        color: white;
+        font-weight: bold;
+        padding: 10px;
+        font-size: 13px;
+        text-align: center;
+    }
+
+    .permission-grid-table td {
+        padding: 10px;
+        text-align: center;
+        border: 1px solid #e0e0e0;
+    }
+
+    .permission-grid-table td.module-label {
+        text-align: left;
+        font-weight: bold;
+        background-color: #fef3e7;
+        color: #333;
+    }
+
+    .form-check-input {
+        cursor: pointer;
+        width: 18px;
+        height: 18px;
+        accent-color: #c78b2e;
+    }
+
+    .custom-modal {
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        border: none;
+    }
+
+    .modal-header {
+        background-color: #fef3e7;
+        border-bottom: 2px solid #f8a339;
+        padding: 18px 24px;
+        border-top-left-radius: 12px;
+        border-top-right-radius: 12px;
+    }
+
+    .input-field {
+        border: 1px solid #c78b2e;
+        border-radius: 6px;
+        padding: 8px 12px;
+        font-size: 14px;
+        background-color: #fef3e7;
+        transition: all 0.3s ease;
+        width: 100%;
+    }
+
+    .input-field:focus {
+        border-color: #9a1f27;
+        background-color: #fff;
+        outline: none;
+    }
+</style>
+
+<div class="container" style="padding: 20px;">
+    <!-- Dashboard Header Title -->
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:25px;">
+        <h2 style="color:#9a1f27; margin:0; font-size:28px;">
+            <i class="fas fa-sliders" style="margin-right:8px;"></i> Access Control Center
+        </h2>
+    </div>
+
+    <!-- Custom Tab Links -->
+    <div class="nav-tabs-custom">
+        <button class="tab-link {% if not is_roles_active %}active{% endif %}" onclick="switchTab(event, 'tab-users')">
+            <i class="fas fa-users-cog"></i> User Accounts
+        </button>
+        <button class="tab-link {% if is_roles_active %}active{% endif %}" onclick="switchTab(event, 'tab-roles')">
+            <i class="fas fa-user-shield"></i> Custom Roles & Permissions
+        </button>
+    </div>
+
+    <!-- Tab 1: User Accounts Management -->
+    <div id="tab-users" class="tab-content {% if not is_roles_active %}active{% endif %}">
+        <!-- Search Control -->
+        <div class="form-group">
+            <label for="user-search">Search User Accounts</label>
+            <input type="text" id="user-search" placeholder="Search username or email..." oninput="filterUsersTable()">
+        </div>
+
+        <!-- Users Table -->
+        <div class="table-responsive">
+            <table class="table table-hover" id="users-table">
+                <thead>
+                    <tr>
+                        <th style="width: 80px; text-align: center;">ID</th>
+                        <th>Username</th>
+                        <th>Email Address</th>
+                        <th style="width: 180px;">Assigned Role</th>
+                        <th style="width: 220px;">Role Assignment Trigger</th>
+                        <th style="width: 120px; text-align: center;">Status Switch</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in all_users %}
+                    <tr class="user-row" data-search="{{ user.username|lower }} {{ user.email|lower }}">
+                        <td style="text-align: center; font-weight: bold; color: #777;">{{ user.id }}</td>
+                        <td style="font-weight: 700; color: #333;">
+                            <i class="fas fa-user-circle" style="color: #c78b2e; margin-right: 6px;"></i>
+                            {{ user.username }}
+                        </td>
+                        <td>{{ user.email }}</td>
+                        <td>
+                            <span class="badge-pill {% if user.role_name.lower() == 'admin' %}admin-badge{% endif %}" id="user-role-badge-{{ user.id }}">
+                                <i class="fas {% if user.role_name.lower() == 'admin' %}fa-star{% else %}fa-user-tag{% endif %}"></i>
+                                {{ user.role_name.upper() }}
+                            </span>
+                        </td>
+                        <td>
+                            <select class="role-selector" onchange="ajaxAssignRole('{{ user.id }}', this)">
+                                {% for r in all_roles %}
+                                <option value="{{ r.id }}" {% if user.role_id == r.id %}selected{% endif %}>
+                                    {{ r.name.upper() }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </td>
+                        <td style="text-align: center;">
+                            <label class="switch-toggle" title="Toggle User Account Status">
+                                <input type="checkbox" {% if user.is_active %}checked{% endif %} onchange="ajaxToggleStatus('{{ user.id }}', this)">
+                                <span class="slider"></span>
+                            </label>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Tab 2: Custom Role & Permissions checklist -->
+    <div id="tab-roles" class="tab-content {% if is_roles_active %}active{% endif %}">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap:wrap; gap:15px;">
+            <span class="text-muted" style="font-size: 14px; font-style: italic;">
+                Set granular checklists for modular authorization rules across modules.
+            </span>
+            <button class="btn" data-bs-toggle="modal" data-bs-target="#roleModal" onclick="prepareAddModal()">
+                <i class="fas fa-plus-circle"></i> Add New Custom Role
+            </button>
+        </div>
+
+        <!-- Roles List Table -->
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th style="width: 80px; text-align: center;">ID</th>
+                        <th style="width: 200px;">Role Label</th>
+                        <th>Active Modular Permissions Map</th>
+                        <th style="width: 120px; text-align: center;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for role in all_roles %}
+                    <tr>
+                        <td style="text-align: center; font-weight: bold; color: #777;">{{ role.id }}</td>
+                        <td style="font-weight: 700; color: #9a1f27;">{{ role.name.upper() }}</td>
+                        <td>
+                            <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+                                {% if role.name.lower() == 'admin' %}
+                                    <span class="badge-pill admin-badge"><i class="fas fa-star"></i> ALL MODULES (SUPERADMIN BYPASS)</span>
+                                {% else %}
+                                    {% if role.permissions %}
+                                        {% for perm in role.permissions.split(',') %}
+                                            <span class="badge-pill"><i class="fas fa-check-circle"></i> {{ perm }}</span>
+                                        {% endfor %}
+                                    {% else %}
+                                        <span class="text-muted" style="font-style: italic; font-size: 13px;">No explicit permissions defined</span>
+                                    {% endif %}
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td style="text-align: center;">
+                            <button class="btn-edit" title="Edit Role Permissions Grid"
+                                    data-id="{{ role.id }}"
+                                    data-name="{{ role.name }}"
+                                    data-permissions="{{ role.permissions }}"
+                                    onclick="prepareEditModal(this)">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            {% if role.name.lower() not in ['admin', 'sales', 'management', 'viewer'] %}
+                            <button class="btn-delete" title="Delete Custom Role"
+                                    onclick="deleteRole('{{ role.id }}', '{{ role.name }}')">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Role Create/Edit Form Matrix Grid -->
+<div class="modal fade" id="roleModal" tabindex="-1" aria-labelledby="roleModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content custom-modal">
+            <div class="modal-header">
+                <h5 class="modal-title" id="roleModalLabel" style="color:#9a1f27; font-weight:bold;"><i class="fas fa-key"></i> Add/Edit System Role</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="roleForm">
+                <div class="modal-body" style="padding: 24px;">
+                    <input type="hidden" id="roleId">
+                    <div class="mb-4" style="display:flex; flex-direction:column; gap:6px;">
+                        <label for="roleName" class="form-label" style="font-weight: 700; color: #333;">Role Name</label>
+                        <input type="text" class="form-control input-field" id="roleName" placeholder="Enter custom role label (e.g. junior_audit)" required>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label" style="font-weight: 700; color: #333; margin-bottom: 8px;">
+                            Granular Permission Matrix
+                        </label>
+                        <div class="table-responsive">
+                            <table class="permission-grid-table">
+                                <thead>
+                                    <tr>
+                                        <th style="text-align: left; width: 180px;">
+                                            <input type="checkbox" id="master-grid-toggle" onclick="toggleAllCheckboxes(this)" style="margin-right: 8px; cursor: pointer; vertical-align: middle;">
+                                            System Module
+                                        </th>
+                                        <th>View</th>
+                                        <th>Create</th>
+                                        <th>Edit</th>
+                                        <th>Delete</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for mod in ['Dashboard', 'Accounts', 'Journal Voucher', 'Payment Voucher', 'Sales', 'Receipts', 'Expenses', 'Purchases', 'Employees', 'Farms', 'Hatchery', 'Banks', 'Assets', 'Reports', 'System'] %}
+                                    <tr>
+                                        <td class="module-label">
+                                            <input type="checkbox" class="row-toggle-check" data-module="{{ mod }}" onclick="toggleRowCheckboxes(this, '{{ mod }}')" style="margin-right: 8px; cursor: pointer; vertical-align: middle;">
+                                            {{ mod }}
+                                        </td>
+                                        <td><input type="checkbox" name="permissions" value="{{ mod }}:View" class="form-check-input perm-check-{{ mod }}" onclick="updateRowToggles()"></td>
+                                        <td><input type="checkbox" name="permissions" value="{{ mod }}:Create" class="form-check-input perm-check-{{ mod }}" onclick="updateRowToggles()"></td>
+                                        <td><input type="checkbox" name="permissions" value="{{ mod }}:Edit" class="form-check-input perm-check-{{ mod }}" onclick="updateRowToggles()"></td>
+                                        <td><input type="checkbox" name="permissions" value="{{ mod }}:Delete" class="form-check-input perm-check-{{ mod }}" onclick="updateRowToggles()"></td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer" style="background-color: #fcfcfc; border-top: 1px solid #efefef; padding: 15px 25px;">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="border-radius: 20px; font-weight: bold; padding: 8px 20px; min-width: 100px;">Cancel</button>
+                    <button type="submit" class="btn btn-gold" style="border-radius: 20px; font-weight: bold; padding: 8px 20px; min-width: 120px;">Save Settings</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- JavaScript Logic Integration -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // Tab switching controls
+    function switchTab(evt, tabId) {
+        $('.tab-content').removeClass('active');
+        $('.tab-link').removeClass('active');
+
+        $('#' + tabId).addClass('active');
+        $(evt.currentTarget).addClass('active');
+    }
+
+    // Dynamic filtering for User Accounts search
+    function filterUsersTable() {
+        const query = $('#user-search').val().toLowerCase();
+        $('.user-row').each(function() {
+            const searchText = $(this).data('search');
+            if (searchText.includes(query)) {
+                $(this).show();
+            } else {
+                $(this).hide();
+            }
+        });
+    }
+
+    // Dynamic Switch active toggling via AJAX
+    function ajaxToggleStatus(userId, checkbox) {
+        const active = checkbox.checked;
+        const stateWord = active ? 'ACTIVATE' : 'SUSPEND';
+
+        Swal.fire({
+            title: 'Verify Status Update',
+            text: `Are you sure you want to ${stateWord} this user account? Suspended accounts will immediately lose database connection session.`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#9a1f27',
+            cancelButtonColor: '#777',
+            confirmButtonText: 'Yes, change status!'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                $.post(`/toggle_user_status/${userId}`, function(res) {
+                    if (res.status === 'success') {
+                        Swal.fire('Success!', `Account has been successfully ${active ? 'activated' : 'suspended'}.`, 'success');
+                    } else {
+                        checkbox.checked = !active;
+                        Swal.fire('Error', res.message || 'Failed to update user status.', 'error');
+                    }
+                }).fail(function() {
+                    checkbox.checked = !active;
+                    Swal.fire('Error', 'Communication failure with remote DB.', 'error');
+                });
+            } else {
+                checkbox.checked = !active;
+            }
+        });
+    }
+
+    // Inline custom role dynamic reassignment via AJAX
+    function ajaxAssignRole(userId, selectElement) {
+        const roleId = selectElement.value;
+        const roleName = selectElement.options[selectElement.selectedIndex].text;
+
+        $.post(`/admin/assign_role_custom/${userId}`, { role_id: roleId }, function(res) {
+            if (res.status === 'success') {
+                $(`#user-role-badge-${userId}`).html(`<i class="fas fa-user-tag"></i> ${roleName.toUpperCase()}`);
+                Swal.fire('Success', `Role changed to ${roleName.toUpperCase()} instantly.`, 'success');
+            } else {
+                Swal.fire('Error', 'Failed to update role association.', 'error');
+            }
+        }).fail(function() {
+            Swal.fire('Error', 'Server update request failed.', 'error');
+        });
+    }
+
+    // Toggle all row checkboxes when master column is toggled
+    // (Masthead column checks/unchecks everything in the entire grid)
+    function toggleAllCheckboxes(master) {
+        $('input[name="permissions"]').prop('checked', master.checked);
+        $('.row-toggle-check').prop('checked', master.checked);
+    }
+
+    // Toggle specific row permissions when row label checkbox is toggled
+    // (Row master checking/unchecking views, creates, edits, deletes for its specific module)
+    function toggleRowCheckboxes(rowMaster, moduleName) {
+        $(`.perm-check-${moduleName}`).prop('checked', rowMaster.checked);
+        updateMasterToggle();
+    }
+
+    // Automatically check/uncheck row toggle checkbox based on child states
+    function updateRowToggles() {
+        const modules = ['Dashboard', 'Accounts', 'Journal Voucher', 'Payment Voucher', 'Sales', 'Receipts', 'Expenses', 'Purchases', 'Employees', 'Farms', 'Hatchery', 'Banks', 'Assets', 'Reports', 'System'];
+        modules.forEach(mod => {
+            let allChecked = true;
+            $(`.perm-check-${mod}`).each(function() {
+                if (!this.checked) allChecked = false;
+            });
+            $(`.row-toggle-check[data-module="${mod}"]`).prop('checked', allChecked);
+        });
+        updateMasterToggle();
+    }
+
+    // Automatically check/uncheck grid master toggle checkbox
+    function updateMasterToggle() {
+        let allChecked = true;
+        $('input[name="permissions"]').each(function() {
+            if (!this.checked) allChecked = false;
+        });
+        $('#master-grid-toggle').prop('checked', allChecked);
+    }
+
+    // Prepare Role Modal for new addition
+    function prepareAddModal() {
+        $('#roleModalLabel').html('<i class="fas fa-plus-circle"></i> Add New Custom Role');
+        $('#roleId').val('');
+        $('#roleName').val('').prop('readonly', false);
+        $('input[name="permissions"]').prop('checked', false);
+        updateRowToggles();
+    }
+
+    // Prepare Role Modal for editing
+    function prepareEditModal(btn) {
+        const id = $(btn).data('id');
+        const name = $(btn).data('name');
+        const permsRaw = $(btn).data('permissions');
+        const perms = permsRaw ? permsRaw.split(',') : [];
+
+        $('#roleModalLabel').html(`<i class="fas fa-edit"></i> Edit Permissions for ${name.toUpperCase()}`);
+        $('#roleId').val(id);
+        $('#roleName').val(name);
+
+        // Core system roles protection check
+        if (['admin', 'sales', 'management', 'viewer'].includes(name.toLowerCase())) {
+            $('#roleName').prop('readonly', true);
+        } else {
+            $('#roleName').prop('readonly', false);
+        }
+
+        $('input[name="permissions"]').prop('checked', false);
+        perms.forEach(p => {
+            $(`input[name="permissions"][value="${p.trim()}"]`).prop('checked', true);
+        });
+
+        updateRowToggles();
+        $('#roleModal').modal('show');
+    }
+
+    // Custom Role Removal Trigger
+    function deleteRole(id, name) {
+        Swal.fire({
+            title: 'Verify Permanent Removal',
+            text: `Permanently delete custom role '${name.toUpperCase()}'? All currently mapped users will revert to read-only Viewer access.`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#9a1f27',
+            cancelButtonColor: '#777',
+            confirmButtonText: 'Yes, delete permanently!'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                $.post('/delete_role', { id: id }, function() {
+                    location.reload();
+                }).fail(function(xhr) {
+                    Swal.fire('Error', xhr.responseText || 'Role deletion rejected.', 'error');
+                });
+            }
+        });
+    }
+
+    $(document).ready(function() {
+        // Handle Role Grid submission
+        $('#roleForm').submit(function(e) {
+            e.preventDefault();
+            const id = $('#roleId').val();
+            const name = $('#roleName').val().trim();
+            const permissions = $('input[name="permissions"]:checked').map(function() { return this.value; }).get();
+            const targetUrl = id ? '/update_role' : '/add_role';
+
+            $.post(targetUrl, { id: id, name: name, permissions: permissions }, function() {
+                location.reload();
+            }).fail(function(xhr) {
+                Swal.fire('Error', xhr.responseText || 'Could not commit authorization settings.', 'error');
+            });
+        });
+    });
+</script>
+{% endblock %}

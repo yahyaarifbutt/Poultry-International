@@ -1,0 +1,551 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+  <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/reports.css') }}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <style>
+    .receipt-section {
+      padding: 20px;
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+
+    .form-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px !important;
+      align-items: flex-end;
+    }
+
+    .form-group {
+      flex: 1;
+      min-width: 150px;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 8px;
+      border: 1px solid #c78b2e;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+
+    .table-container {
+      overflow-x: auto;
+    }
+
+    .wide {
+      flex: 2;
+      min-width: 200px;
+    }
+
+    .form-group.small {
+      flex: 0.7;
+      min-width: 120px !important;
+    }
+
+    .form-group.narrow {
+      flex: 0 0 160px !important;
+      min-width: 160px !important;
+    }
+
+    input[type="date"]:disabled {
+      background-color: #f5f5f5;
+      cursor: not-allowed;
+      border-color: #ccc;
+    }
+
+    .text-right {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .balance-red {
+      color: #b00020 !important;
+      font-weight: 700 !important;
+    }
+
+    .dr-value {
+      color: #0f7b3f;
+      font-weight: 700;
+    }
+
+    .cr-value {
+      color: #b00020;
+      font-weight: 700;
+    }
+
+    .styled-table tfoot td {
+      font-weight: bold;
+      background: #f7f2ea;
+    }
+
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 8mm;
+      }
+
+      html,
+      body {
+        width: 297mm;
+        min-height: 210mm;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+      }
+
+      .receipt-section,
+      .report-actions,
+      nav,
+      .sidebar,
+      .navbar,
+      .header,
+      .footer {
+        display: none !important;
+      }
+
+      .report-section {
+        display: block !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+        background: #fff !important;
+      }
+
+      .report-header {
+        margin-bottom: 8px !important;
+        padding: 0 !important;
+      }
+
+      .report-header h3 {
+        font-size: 16px !important;
+        margin: 0 0 6px 0 !important;
+        text-align: center !important;
+      }
+
+      .report-filters {
+        display: grid !important;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        margin-bottom: 8px !important;
+        font-size: 10px !important;
+      }
+
+      .report-filters p {
+        margin: 0 !important;
+        padding: 4px 6px !important;
+        border: 1px solid #ddd !important;
+        border-radius: 4px !important;
+      }
+
+      .table-container {
+        overflow: visible !important;
+        width: 100% !important;
+      }
+
+      .styled-table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        table-layout: fixed !important;
+        font-size: 8.5px !important;
+      }
+
+      .styled-table th,
+      .styled-table td {
+        padding: 4px 3px !important;
+        border: 1px solid #ccc !important;
+        word-wrap: break-word !important;
+        white-space: normal !important;
+      }
+
+      .styled-table th {
+        background: #f2f2f2 !important;
+        color: #000 !important;
+        font-weight: bold !important;
+        text-align: center !important;
+      }
+
+      .styled-table td:not(.balance-red) {
+        color: #000 !important;
+      }
+
+      .styled-table td:first-child,
+      .styled-table th:first-child {
+        width: 22% !important;
+      }
+
+      .styled-table td:nth-child(2),
+      .styled-table th:nth-child(2) {
+        width: 8% !important;
+      }
+
+      .styled-table td:nth-child(n+3),
+      .styled-table th:nth-child(n+3) {
+        width: 8.75% !important;
+      }
+
+      .text-right {
+        text-align: right !important;
+        white-space: nowrap !important;
+      }
+
+      .balance-red {
+        color: #b00020 !important;
+        font-weight: bold !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      .dr-value {
+        color: #0f7b3f !important;
+        font-weight: bold !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      .cr-value {
+        color: #b00020 !important;
+        font-weight: bold !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      .styled-table tfoot td {
+        background: #f2f2f2 !important;
+        font-weight: bold !important;
+      }
+    }
+  </style>
+{% endblock %}
+
+{% block content %}
+
+{% macro format_debtor(value) %}
+  {% set val = value | default(0) | float %}
+  {% if val > 0 %}
+    <span class="dr-value">{{ "{:,.2f}".format(val) }}</span>
+  {% elif val < 0 %}
+    <span class="cr-value">({{ "{:,.2f}".format(val | abs) }})</span>
+  {% else %}
+    <span>0.00</span>
+  {% endif %}
+{% endmacro %}
+
+  <div class="receipt-section">
+    <h3>Customer Aging Report</h3>
+
+    <form action="{{ url_for('aged_debtors_detail_customer') }}" method="POST">
+      <div class="form-row">
+
+        <div class="form-group wide">
+          <label for="customers">Customers:</label>
+          <select id="customers" name="customerId" class="form-control select2" data-placeholder="Select a customer">
+            <option value="all" {% if selected_filters.customerId == 'all' %}selected{% endif %}>
+              All Customers
+            </option>
+            {% for c in customers %}
+              <option value="{{ c[0] }}"
+                {% if selected_filters.customerId == (c[0] | string) %}selected{% endif %}>
+                {{ c[1] }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group wide">
+          <label for="salesmanId">Salesman:</label>
+          <select id="salesmanId" name="salesmanId" class="form-control select2">
+            <option value="all" {% if selected_filters.salesmanId == 'all' %}selected{% endif %}>
+              All Salesmen
+            </option>
+            {% for e in salesmen %}
+              <option value="{{ e[0] }}"
+                {% if selected_filters.salesmanId == (e[0]|string) %}selected{% endif %}>
+                {{ e[1] }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="cityId">City:</label>
+          <select id="cityId" name="cityId" class="form-control select2">
+            <option value="all" {% if selected_filters.cityId == 'all' %}selected{% endif %}>
+              All Cities
+            </option>
+            {% for c in cities %}
+              <option value="{{ c[0] }}"
+                {% if selected_filters.cityId == (c[0]|string) %}selected{% endif %}>
+                {{ c[1] }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="locations">Location:</label>
+          <select id="locations" name="locationId" class="form-control">
+            <option value="all" {% if selected_filters.locationId == 'all' %}selected{% endif %}>
+              All Locations
+            </option>
+            {% for loc in locations %}
+              <option value="{{ loc[0] }}"
+                {% if selected_filters.locationId == (loc[0] | string) %}selected{% endif %}>
+                {{ loc[1] }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="dateRange">Date Range:</label>
+          <select id="dateRange" name="dateRange" class="form-control" onchange="toggleDateInputs()">
+            <option value="custom" {% if selected_filters.dateRange == 'custom' %}selected{% endif %}>
+              Select Date
+            </option>
+            <option value="allDates" {% if selected_filters.dateRange == 'allDates' %}selected{% endif %}>
+              All Dates
+            </option>
+            <option value="today" {% if selected_filters.dateRange == 'today' %}selected{% endif %}>
+              Today
+            </option>
+            <option value="thisWeek" {% if selected_filters.dateRange == 'thisWeek' %}selected{% endif %}>
+              This Week
+            </option>
+            <option value="thisMonth" {% if selected_filters.dateRange == 'thisMonth' %}selected{% endif %}>
+              This Month
+            </option>
+            <option value="thisYear" {% if selected_filters.dateRange == 'thisYear' %}selected{% endif %}>
+              This Year
+            </option>
+          </select>
+        </div>
+
+        <div class="form-group narrow">
+          <label for="dateFrom">Date From:</label>
+          <input type="date"
+                 id="dateFrom"
+                 name="dateFrom"
+                 class="form-control"
+                 value="{{ selected_filters.dateFrom }}">
+        </div>
+
+        <div class="form-group narrow">
+          <label for="dateTo">Date To:</label>
+          <input type="date"
+                 id="dateTo"
+                 name="dateTo"
+                 class="form-control"
+                 value="{{ selected_filters.dateTo }}">
+        </div>
+
+      </div>
+
+      <div class="form-actions" style="margin-top: 15px;">
+        <button type="submit" class="btn">Run Report</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="report-section" id="reportSection"
+       style="{% if show_report %}display: block;{% else %}display: none;{% endif %}">
+
+    <div class="report-header">
+      <h3>Customer Aging Report</h3>
+
+      <div class="report-actions">
+        <button id="printReport"
+                class="icon-button"
+                title="Print Report"
+                onclick="printLandscapeReport();">
+          <i class="fa-solid fa-print"></i>
+        </button>
+
+        <button id="downloadExcel"
+                class="icon-button"
+                title="Download Excel"
+                onclick="exportToExcel();">
+          <i class="fa-solid fa-file-excel"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="report-filters" style="margin-bottom: 20px;">
+      <p>
+        <strong>Customer:</strong> {{ selected_filters.customerName }}
+        |
+        <strong>Salesman:</strong> {{ selected_filters.salesmanName }}
+      </p>
+
+      <p>
+        <strong>City:</strong> {{ selected_filters.cityName }}
+        |
+        <strong>Location:</strong> {{ selected_filters.locationName }}
+      </p>
+
+      <p>
+        <strong>Period:</strong>
+        {{ selected_filters.dateFromDisplay or 'Start' }}
+        to
+        {{ selected_filters.dateToDisplay or 'End' }}
+      </p>
+    </div>
+
+    <div class="table-container">
+      <table class="styled-table" id="agingTable">
+        <thead>
+          <tr>
+            <th>Customer</th>
+            <th>Code</th>
+            <th>Total Balance</th>
+            <th>4 Days</th>
+            <th>10 Days</th>
+            <th>20 Days</th>
+            <th>30 Days</th>
+            <th>60 Days</th>
+            <th>90 Days</th>
+            <th>Above 90</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {% if report_data %}
+            {% for row in report_data %}
+              <tr>
+                <td>{{ row.Customer }}</td>
+                <td>{{ row.Code or '' }}</td>
+
+                <td class="text-right">
+                  {{ format_debtor(row.Balance) }}
+                </td>
+
+                <td class="text-right">
+                  {{ format_debtor(row['4 Days']) }}
+                </td>
+
+                <td class="text-right">
+                  {{ format_debtor(row['10 Days']) }}
+                </td>
+
+                <td class="text-right">
+                  {{ format_debtor(row['20 Days']) }}
+                </td>
+
+                <td class="text-right">
+                  {{ format_debtor(row['30 Days']) }}
+                </td>
+
+                <td class="text-right">
+                  {{ format_debtor(row['60 Days']) }}
+                </td>
+
+                <td class="text-right">
+                  {{ format_debtor(row['90 Days']) }}
+                </td>
+
+                <td class="text-right">
+                  {{ format_debtor(row['Above 90']) }}
+                </td>
+              </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="10" style="text-align:center;">
+                No data available
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+
+        {% if show_report and report_data %}
+          <tfoot>
+            <tr>
+              <td colspan="2">
+                <strong>Total</strong>
+              </td>
+
+              <td class="text-right">
+                <strong>{{ format_debtor(totals.Balance) }}</strong>
+              </td>
+
+              <td class="text-right">
+                {{ format_debtor(totals['4 Days']) }}
+              </td>
+
+              <td class="text-right">
+                {{ format_debtor(totals['10 Days']) }}
+              </td>
+
+              <td class="text-right">
+                {{ format_debtor(totals['20 Days']) }}
+              </td>
+
+              <td class="text-right">
+                {{ format_debtor(totals['30 Days']) }}
+              </td>
+
+              <td class="text-right">
+                {{ format_debtor(totals['60 Days']) }}
+              </td>
+
+              <td class="text-right">
+                {{ format_debtor(totals['90 Days']) }}
+              </td>
+
+              <td class="text-right">
+                {{ format_debtor(totals['Above 90']) }}
+              </td>
+            </tr>
+          </tfoot>
+        {% endif %}
+      </table>
+    </div>
+  </div>
+
+{% endblock %}
+
+{% block extra_js %}
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+  <script>
+    function toggleDateInputs() {
+      const isCustom = $('#dateRange').val() === 'custom';
+
+      $('#dateFrom').prop('disabled', !isCustom);
+      $('#dateTo').prop('disabled', !isCustom);
+    }
+
+    function exportToExcel() {
+      const table = document.getElementById('agingTable');
+
+      const wb = XLSX.utils.table_to_book(table, {
+        sheet: "Customer Aging"
+      });
+
+      XLSX.writeFile(wb, 'Customer_Aging_Report.xlsx');
+    }
+
+    function printLandscapeReport() {
+      window.print();
+    }
+
+    $(document).ready(function() {
+      $('.select2').select2({
+        width: '100%'
+      });
+
+      toggleDateInputs();
+
+      $('#dateRange').on('change', toggleDateInputs);
+    });
+  </script>
+{% endblock %}

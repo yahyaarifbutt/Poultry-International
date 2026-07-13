@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="sections">
+    <div class="section">
+        <h3>Sales Transactions</h3>
+        {% if has_perm('Sales', 'View', strict=True) %}
+        <table class="styled-table">
+            <thead>
+                <tr>
+                    <th>Sale ID</th>
+                    <th>Date</th>
+                    <th>Customer</th>
+                    <th>Status</th>
+                    <th>Amount</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for sale in sales %}
+                <tr>
+                    <td>{{ sale[0] }}</td> <!-- SalesID -->
+                    <td>{{ sale[1] }}</td> <!-- Date -->
+                    <td>{{ sale[2] }}</td> <!-- Customer Name -->
+                    <td>
+                        <span class="status {{ sale[3]|lower }}">
+                            {{ sale[3].capitalize() }}
+                        </span>
+                    </td>
+                    <td>${{ "%.2f"|format(sale[4]) }}</td> <!-- TotalAmount -->
+                    <td>
+                        {% if has_perm('Sales', 'Edit') %}
+                        <form method="POST" action="{}">
+                            <button type="submit" class="status-btn">
+                                {% if sale[3].lower() == 'pending' %}
+                                    Mark as Completed
+                                {% elif sale[3].lower() == 'completed' %}
+                                    Mark as Pending
+                                {% endif %}
+                            </button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" style="text-align: center;">No sales records found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="alert alert-warning text-center" style="margin-top: 20px; background-color: #fff3cd; color: #856404; padding: 15px; border-radius: 8px; font-weight: bold; border: 1px solid #ffeeba;">
+            <i class="fas fa-exclamation-triangle"></i> You do not have permission to view the sales transactions list data.
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

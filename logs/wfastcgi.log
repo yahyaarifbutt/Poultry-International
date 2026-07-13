@@ -1,0 +1,110 @@
+2026-06-27 17:44:09.049687: wfastcgi.py will restart when files in D:\Application\PI\ are changed: .*((\.py)|(\.config))$
+2026-06-27 17:44:09.074013: wfastcgi.py 3.0.0 initialized
+2026-06-27 17:48:57.534265: wfastcgi.py exiting because debug_test.py has changed, matching .*((\.py)|(\.config))$
+2026-06-27 17:48:57.549438: Running on_exit tasks
+2026-06-27 17:49:59.423982: wfastcgi.py will restart when files in D:\Application\PI\ are changed: .*((\.py)|(\.config))$
+2026-06-27 17:49:59.457710: wfastcgi.py 3.0.0 initialized
+2026-06-27 17:50:30.342123: wfastcgi.py exiting because backend\rbac.py has changed, matching .*((\.py)|(\.config))$
+2026-06-27 17:50:30.363413: Running on_exit tasks
+2026-06-27 17:51:45.070923: wfastcgi.py will restart when files in D:\Application\PI\ are changed: .*((\.py)|(\.config))$
+2026-06-27 17:51:45.095036: wfastcgi.py 3.0.0 initialized
+2026-06-27 18:01:52.456286: wfastcgi.py will restart when files in D:\Application\PI\ are changed: .*((\.py)|(\.config))$
+2026-06-27 18:01:52.469565: wfastcgi.py 3.0.0 initialized
+2026-06-29 12:57:01.702855: Unhandled exception in wfastcgi.py: Traceback (most recent call last):
+  File "D:\Application\PI\venv\Lib\site-packages\wfastcgi.py", line 774, in main
+    record = read_fastcgi_record(fcgi_stream)
+  File "D:\Application\PI\venv\Lib\site-packages\wfastcgi.py", line 158, in read_fastcgi_record
+    data = stream.read(8)     # read record
+OSError: [Errno 22] Invalid argument
+2026-06-29 12:57:01.713057: Running on_exit tasks
+2026-06-29 12:57:01.720865: wfastcgi.py 3.0.0 closed
+2026-06-29 12:57:48.941158: Unhandled exception in wfastcgi.py: Traceback (most recent call last):
+  File "D:\Application\PI\venv\Lib\site-packages\wfastcgi.py", line 774, in main
+    record = read_fastcgi_record(fcgi_stream)
+  File "D:\Application\PI\venv\Lib\site-packages\wfastcgi.py", line 158, in read_fastcgi_record
+    data = stream.read(8)     # read record
+OSError: [Errno 22] Invalid argument
+2026-06-29 12:57:48.953764: Running on_exit tasks
+2026-06-29 12:57:48.961642: wfastcgi.py 3.0.0 closed
+2026-06-29 15:38:00.330163: wfastcgi.py will restart when files in D:\Application\PI\ are changed: .*((\.py)|(\.config))$
+2026-06-29 15:38:00.381639: wfastcgi.py 3.0.0 initialized
+2026-06-29 15:47:51.437343: Unhandled exception in wfastcgi.py: Traceback (most recent call last):
+  File "D:\Application\PI\venv\Lib\site-packages\wfastcgi.py", line 774, in main
+    record = read_fastcgi_record(fcgi_stream)
+  File "D:\Application\PI\venv\Lib\site-packages\wfastcgi.py", line 158, in read_fastcgi_record
+    data = stream.read(8)     # read record
+OSError: [Errno 22] Invalid argument
+2026-06-29 15:47:51.495618: Running on_exit tasks
+2026-06-29 15:47:51.533403: wfastcgi.py 3.0.0 closed
+2026-06-29 15:48:14.176094: wfastcgi.py will restart when files in D:\Application\PI\ are changed: .*((\.py)|(\.config))$
+2026-06-29 15:48:14.259894: wfastcgi.py 3.0.0 initialized
+2026-06-29 15:53:20.357124: Unhandled exception in wfastcgi.py: Traceback (most recent call last):
+  File "D:\Application\PI\venv\Lib\site-packages\wfastcgi.py", line 774, in main
+    record = read_fastcgi_record(fcgi_stream)
+  File "D:\Application\PI\venv\Lib\site-packages\wfastcgi.py", line 158, in read_fastcgi_record
+    data = stream.read(8)     # read record
+OSError: [Errno 22] Invalid argument
+2026-06-29 15:53:20.525568: Running on_exit tasks
+2026-06-29 15:53:20.662396: wfastcgi.py 3.0.0 closed
+2026-06-29 16:22:25.408524: wfastcgi.py will restart when files in D:\Application\PI\ are changed: .*((\.py)|(\.config))$
+2026-06-29 16:22:25.792001: wfastcgi.py 3.0.0 initialized
+2026-06-29 16:30:32.465120: Unhandled exception in wfastcgi.py: Traceback (most recent call last):
+  File "D:\Application\PI\venv\Lib\site-packages\wfastcgi.py", line 774, in main
+    record = read_fastcgi_record(fcgi_stream)
+  File "D:\Application\PI\venv\Lib\site-packages\wfastcgi.py", line 158, in read_fastcgi_record
+    data = stream.read(8)     # read record
+OSError: [Errno 22] Invalid argument
+2026-06-29 16:30:32.562317: Running on_exit tasks
+2026-06-29 16:30:32.599174: wfastcgi.py 3.0.0 closed
+2026-06-29 16:35:43.202342: wfastcgi.py will restart when files in D:\Application\PI\ are changed: .*((\.py)|(\.config))$
+2026-06-29 16:35:43.378415: wfastcgi.py 3.0.0 initialized
+2026-06-29 16:46:42.217566: wfastcgi.py will restart when files in D:\Application\PI\ are changed: .*((\.py)|(\.config))$
+2026-06-29 16:46:42.259301: wfastcgi.py 3.0.0 initialized
+2026-06-29 16:52:28.862491: Unhandled exception in wfastcgi.py: Traceback (most recent call last):
+  File "D:\Application\PI\venv\Lib\site-packages\wfastcgi.py", line 774, in main
+    record = read_fastcgi_record(fcgi_stream)
+  File "D:\Application\PI\venv\Lib\site-packages\wfastcgi.py", line 158, in read_fastcgi_record
+    data = stream.read(8)     # read record
+OSError: [Errno 22] Invalid argument
+2026-06-29 16:52:28.883595: Running on_exit tasks
+2026-06-29 16:52:28.904816: wfastcgi.py 3.0.0 closed
+2026-06-29 16:54:11.502341: Unhandled exception in wfastcgi.py: Traceback (most recent call last):
+  File "D:\Application\PI\venv\Lib\site-packages\wfastcgi.py", line 774, in main
+    record = read_fastcgi_record(fcgi_stream)
+  File "D:\Application\PI\venv\Lib\site-packages\wfastcgi.py", line 158, in read_fastcgi_record
+    data = stream.read(8)     # read record
+OSError: [Errno 22] Invalid argument
+2026-06-29 16:54:11.526656: Running on_exit tasks
+2026-06-29 16:54:11.553351: wfastcgi.py 3.0.0 closed
+2026-06-30 12:22:59.753868: wfastcgi.py will restart when files in D:\Application\PI\ are changed: .*((\.py)|(\.config))$
+2026-06-30 12:22:59.770900: wfastcgi.py 3.0.0 initialized
+2026-06-30 12:24:49.448392: wfastcgi.py will restart when files in D:\Application\PI\ are changed: .*((\.py)|(\.config))$
+2026-06-30 12:24:49.460878: wfastcgi.py 3.0.0 initialized
+2026-06-30 12:41:30.831469: Unhandled exception in wfastcgi.py: Traceback (most recent call last):
+  File "D:\Application\PI\venv\Lib\site-packages\wfastcgi.py", line 774, in main
+    record = read_fastcgi_record(fcgi_stream)
+  File "D:\Application\PI\venv\Lib\site-packages\wfastcgi.py", line 158, in read_fastcgi_record
+    data = stream.read(8)     # read record
+OSError: [Errno 22] Invalid argument
+2026-06-30 12:41:30.852815: Running on_exit tasks
+2026-06-30 12:41:30.875503: wfastcgi.py 3.0.0 closed
+2026-06-30 12:43:34.126958: wfastcgi.py will restart when files in D:\Application\PI\ are changed: .*((\.py)|(\.config))$
+2026-06-30 12:43:34.159004: wfastcgi.py 3.0.0 initialized
+2026-06-30 12:48:43.213378: Unhandled exception in wfastcgi.py: Traceback (most recent call last):
+  File "D:\Application\PI\venv\Lib\site-packages\wfastcgi.py", line 774, in main
+    record = read_fastcgi_record(fcgi_stream)
+  File "D:\Application\PI\venv\Lib\site-packages\wfastcgi.py", line 158, in read_fastcgi_record
+    data = stream.read(8)     # read record
+OSError: [Errno 22] Invalid argument
+2026-06-30 12:48:43.234916: Running on_exit tasks
+2026-06-30 12:48:43.255902: wfastcgi.py 3.0.0 closed
+2026-06-30 12:49:22.540275: Unhandled exception in wfastcgi.py: Traceback (most recent call last):
+  File "D:\Application\PI\venv\Lib\site-packages\wfastcgi.py", line 774, in main
+    record = read_fastcgi_record(fcgi_stream)
+  File "D:\Application\PI\venv\Lib\site-packages\wfastcgi.py", line 158, in read_fastcgi_record
+    data = stream.read(8)     # read record
+OSError: [Errno 22] Invalid argument
+2026-06-30 12:49:22.561952: Running on_exit tasks
+2026-06-30 12:49:22.583298: wfastcgi.py 3.0.0 closed
+2026-06-30 12:50:33.507591: wfastcgi.py will restart when files in D:\Application\PI\ are changed: .*((\.py)|(\.config))$
+2026-06-30 12:50:33.520117: wfastcgi.py 3.0.0 initialized

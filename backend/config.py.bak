@@ -1,0 +1,18 @@
+import os
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Database Configuration
+# ─────────────────────────────────────────────────────────────────────────────
+DATABASE_CONNECTION_STRING = (
+    "DRIVER={ODBC Driver 17 for SQL Server};"
+    "SERVER=LAPTOPPC\\SQLEXPRESS;"
+    "DATABASE=Poultry_DB;"
+    "Trusted_Connection=yes;"
+)
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Flask App Configuration
+# ─────────────────────────────────────────────────────────────────────────────
+SECRET_KEY = os.environ.get('SECRET_KEY', 'your_secret_key')
+SESSION_PERMANENT = False
+UPLOAD_FOLDER_NAME = 'uploads'
